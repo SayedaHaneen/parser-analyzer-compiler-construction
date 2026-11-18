@@ -4,6 +4,14 @@
    ===================================================================== */
 'use strict';
 
+/* ─── Shared theme & speed helpers ─── */
+function isLightTheme() {
+  return document.documentElement.dataset.theme === 'light';
+}
+function getAnimSpeed() {
+  return window.ANIM_SPEED || 1;
+}
+
 /* ─── Shared helper: crisp high-contrast pill sprite ─── */
 function makePillSprite(lines, borderHex, bgRgba = 'rgba(6, 14, 28, 0.92)', textColor = '#ffffff', fontSize = 26, scaleX = 10, scaleY = 3.6) {
   const c = document.createElement('canvas');
@@ -102,7 +110,8 @@ function makeCircleBadgeSprite(text, borderHex, bgHex = '#071326', textHex = '#f
 }
 
 /* ─────────────────────────────────────────────────────────────────────
-   SECTION 1 · BACKGROUND SCENE (subtle full-page ambiance)
+   SECTION 1 · BACKGROUND SCENE (3D Floating Balls + Geometric Polyhedra)
+   Theme-aware: vibrant glowing 3D spheres & shapes in BOTH Dark & Light!
    ───────────────────────────────────────────────────────────────────── */
 class BackgroundScene {
   constructor(canvasId) {
@@ -117,75 +126,228 @@ class BackgroundScene {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setClearColor(0x000000, 0);
     this.scene  = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 2000);
-    this.camera.position.set(0, 0, 90);
+    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 2000);
+    this.camera.position.set(0, 0, 95);
     this.clock  = new THREE.Clock();
     this._particles = null;
     this._origPos   = null;
-    this._floatNodes = [];
-    this._camAngle   = 0;
+    this._floatBalls = [];
+    this._floatShapes = [];
+    this._lines = null;
+    this._grid = null;
+    this._camAngle = 0;
     this._build();
+    this.setTheme(isLightTheme() ? 'light' : 'dark');
     window.addEventListener('resize', () => this._onResize());
     this._animate();
   }
 
+  _palettes(light) {
+    return light
+      ? [0x0284c7, 0x6d28d9, 0xd97706, 0x059669, 0xdb2777, 0x2563eb]
+      : [0x00ffe7, 0xbf00ff, 0xffaa00, 0x00ff88, 0xff3377, 0x38bdf8];
+  }
+
   _build() {
-    const count = 340;
+    // 3D Lighting so floating balls look glossy & three-dimensional in Dark AND Daylight
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    keyLight.position.set(40, 60, 80);
+    this.scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x38bdf8, 0.85, 300);
+    rimLight.position.set(-60, -40, 50);
+    this.scene.add(rimLight);
+
+    // 1. Star / Dust Particles
+    const count = 380;
     const geo   = new THREE.BufferGeometry();
     const pos   = new Float32Array(count * 3);
     const col   = new Float32Array(count * 3);
-    const palette = [
-      new THREE.Color(0x00ffe7),
-      new THREE.Color(0xbf00ff),
-      new THREE.Color(0xffaa00),
-      new THREE.Color(0x00ff88)
-    ];
+    const darkPal = this._palettes(false).map(c => new THREE.Color(c));
     for (let i = 0; i < count; i++) {
       pos[i*3]   = (Math.random() - 0.5) * 320;
       pos[i*3+1] = (Math.random() - 0.5) * 200;
-      pos[i*3+2] = (Math.random() - 0.5) * 180 - 30;
-      const c = palette[i % palette.length];
+      pos[i*3+2] = (Math.random() - 0.5) * 180 - 25;
+      const c = darkPal[i % darkPal.length];
       col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color',    new THREE.BufferAttribute(col, 3));
     this._particles = new THREE.Points(geo, new THREE.PointsMaterial({
-      size: 0.5, vertexColors: true, transparent: true, opacity: 0.45
+      size: 0.75, vertexColors: true, transparent: true, opacity: 0.55
     }));
     this.scene.add(this._particles);
     this._origPos = pos.slice();
 
+    // 2. Floating 3D Balls (glossy spheres + soft halo + spinning orbital ring)
+    const ballSpecs = [
+      { pos: [-78,  34, -22], r: 3.6, ci: 0 },
+      { pos: [ 72, -26, -18], r: 4.2, ci: 2 },
+      { pos: [-54, -42,   5], r: 3.0, ci: 1 },
+      { pos: [ 86,  38, -32], r: 3.4, ci: 3 },
+      { pos: [-96,  -6, -38], r: 4.6, ci: 4 },
+      { pos: [ 34,  48, -44], r: 3.2, ci: 5 },
+      { pos: [ -8, -56, -28], r: 3.8, ci: 0 },
+      { pos: [ 54,  12, -52], r: 2.8, ci: 1 },
+      { pos: [-32,  52, -40], r: 2.6, ci: 2 },
+      { pos: [ 98, -46, -42], r: 3.5, ci: 3 }
+    ];
+    ballSpecs.forEach((bs, i) => {
+      const colHex = this._palettes(false)[bs.ci];
+      const mat = new THREE.MeshStandardMaterial({
+        color: colHex,
+        emissive: colHex,
+        emissiveIntensity: 0.32,
+        roughness: 0.22,
+        metalness: 0.28,
+        transparent: true,
+        opacity: 0.78
+      });
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(bs.r, 28, 28), mat);
+      sphere.position.set(...bs.pos);
+
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(bs.r * 1.48, 20, 20),
+        new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.14, side: THREE.BackSide })
+      );
+      sphere.add(halo);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(bs.r * 1.65, 0.12, 8, 40),
+        new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.42 })
+      );
+      ring.rotation.x = Math.PI / 2.4 + (i % 3) * 0.35;
+      ring.rotation.y = (i % 4) * 0.4;
+      sphere.add(ring);
+
+      sphere.userData = {
+        origX: bs.pos[0], origY: bs.pos[1], origZ: bs.pos[2],
+        phase: i * 1.13, speed: 0.45 + (i % 4) * 0.12, ci: bs.ci,
+        halo, ring
+      };
+      this.scene.add(sphere);
+      this._floatBalls.push(sphere);
+    });
+
+    // 3. Floating 3D Geometric Wireframe Shapes (Icosahedrons & Octahedrons — look awesome in Daylight & Dark!)
+    const shapeSpecs = [
+      { type: 'ico', pos: [-68,  14, -46], r: 5.5, ci: 1 },
+      { type: 'oct', pos: [ 64,  28, -48], r: 4.8, ci: 0 },
+      { type: 'ico', pos: [ 42, -48, -36], r: 5.0, ci: 2 },
+      { type: 'oct', pos: [-26,  36, -54], r: 4.2, ci: 3 }
+    ];
+    shapeSpecs.forEach((ss, i) => {
+      const geoS = ss.type === 'ico'
+        ? new THREE.IcosahedronGeometry(ss.r, 0)
+        : new THREE.OctahedronGeometry(ss.r, 0);
+      const colHex = this._palettes(false)[ss.ci];
+      const mesh = new THREE.Mesh(geoS, new THREE.MeshBasicMaterial({
+        color: colHex, wireframe: true, transparent: true, opacity: 0.24
+      }));
+      mesh.position.set(...ss.pos);
+      mesh.userData = { origY: ss.pos[1], phase: i * 1.7, ci: ss.ci };
+      this.scene.add(mesh);
+      this._floatShapes.push(mesh);
+    });
+
+    // 4. Connection lines
     const lineVerts = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 42; i++) {
       const ax = (Math.random()-0.5)*260, ay = (Math.random()-0.5)*150, az = (Math.random()-0.5)*140 - 30;
       lineVerts.push(ax, ay, az, ax+(Math.random()-0.5)*55, ay+(Math.random()-0.5)*55, az+(Math.random()-0.5)*55);
     }
     const lGeo = new THREE.BufferGeometry();
     lGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lineVerts), 3));
-    this._lines = new THREE.LineSegments(lGeo, new THREE.LineBasicMaterial({ color: 0x00ffe7, transparent: true, opacity: 0.045 }));
+    this._lines = new THREE.LineSegments(lGeo, new THREE.LineBasicMaterial({ color: 0x00ffe7, transparent: true, opacity: 0.08 }));
     this.scene.add(this._lines);
 
-    const grid = new THREE.GridHelper(420, 28, 0x00ffe7, 0x00ffe7);
-    grid.material.transparent = true;
-    grid.material.opacity = 0.025;
-    grid.position.y = -105;
-    this.scene.add(grid);
+    // 5. Perspective Grid
+    this._grid = new THREE.GridHelper(440, 30, 0x00ffe7, 0x00ffe7);
+    this._grid.material.transparent = true;
+    this._grid.material.opacity = 0.04;
+    this._grid.position.y = -102;
+    this.scene.add(this._grid);
+  }
+
+  setTheme(theme) {
+    const light = theme === 'light';
+    const pal = this._palettes(light);
+
+    // Update particle colors & opacity
+    if (this._particles) {
+      const colAttr = this._particles.geometry.getAttribute('color');
+      const colors = pal.map(c => new THREE.Color(c));
+      for (let i = 0; i < colAttr.count; i++) {
+        const c = colors[i % colors.length];
+        colAttr.setXYZ(i, c.r, c.g, c.b);
+      }
+      colAttr.needsUpdate = true;
+      this._particles.material.opacity = light ? 0.58 : 0.52;
+      this._particles.material.size = light ? 1.05 : 0.75;
+    }
+
+    // Update floating 3D balls
+    this._floatBalls.forEach(ball => {
+      const hex = pal[ball.userData.ci % pal.length];
+      ball.material.color.setHex(hex);
+      ball.material.emissive.setHex(hex);
+      ball.material.emissiveIntensity = light ? 0.16 : 0.35;
+      ball.material.opacity = light ? 0.68 : 0.78;
+      ball.userData.halo.material.color.setHex(hex);
+      ball.userData.halo.material.opacity = light ? 0.12 : 0.15;
+      ball.userData.ring.material.color.setHex(hex);
+      ball.userData.ring.material.opacity = light ? 0.5 : 0.42;
+    });
+
+    // Update 3D wireframe polyhedra
+    this._floatShapes.forEach(s => {
+      const hex = pal[s.userData.ci % pal.length];
+      s.material.color.setHex(hex);
+      s.material.opacity = light ? 0.28 : 0.22;
+    });
+
+    // Update lines & grid
+    if (this._lines) {
+      this._lines.material.color.setHex(light ? 0x0284c7 : 0x00ffe7);
+      this._lines.material.opacity = light ? 0.12 : 0.06;
+    }
+    if (this._grid) {
+      this._grid.material.color.setHex(light ? 0x0284c7 : 0x00ffe7);
+      this._grid.material.opacity = light ? 0.1 : 0.035;
+    }
   }
 
   _animate() {
     requestAnimationFrame(() => this._animate());
     const t = this.clock.getElapsedTime();
     this._camAngle += 0.00035;
-    this.camera.position.x = Math.sin(this._camAngle) * 8;
-    this.camera.position.y = Math.cos(this._camAngle * 0.6) * 4;
+    this.camera.position.x = Math.sin(this._camAngle) * 10;
+    this.camera.position.y = Math.cos(this._camAngle * 0.6) * 5;
     this.camera.lookAt(0, 0, 0);
 
     const pa = this._particles.geometry.getAttribute('position');
     for (let i = 0; i < pa.count; i++) {
-      pa.setY(i, this._origPos[i*3+1] + Math.sin(t * 0.25 + i * 0.1) * 1.2);
+      pa.setY(i, this._origPos[i*3+1] + Math.sin(t * 0.28 + i * 0.1) * 1.4);
     }
     pa.needsUpdate = true;
     this._particles.rotation.y = t * 0.008;
+
+    // Animate floating 3D balls
+    this._floatBalls.forEach(ball => {
+      const u = ball.userData;
+      ball.position.y = u.origY + Math.sin(t * u.speed + u.phase) * 3.2;
+      ball.position.x = u.origX + Math.cos(t * u.speed * 0.6 + u.phase) * 1.8;
+      u.ring.rotation.z = t * (0.4 + u.speed * 0.4);
+    });
+
+    // Animate 3D geometric shapes
+    this._floatShapes.forEach(sh => {
+      const u = sh.userData;
+      sh.position.y = u.origY + Math.sin(t * 0.45 + u.phase) * 2.5;
+      sh.rotation.x = t * 0.22 + u.phase;
+      sh.rotation.y = t * 0.3;
+    });
+
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -378,11 +540,17 @@ class HeroConstellation {
       ring.rotation.x = Math.PI / 2.6;
       mesh.add(ring);
 
-      // Crisp pill label
+      // Crisp pill label (theme-aware!)
+      const light = isLightTheme();
       const labelY = nd.level === 0 ? nd.radius + 2.5 : nd.level === 1 ? nd.radius + 2.2 : -(nd.radius + 2.6);
       const sX = nd.level === 0 ? 11.5 : nd.level === 1 ? 10.8 : 10.2;
       const sY = nd.level === 0 ? 3.8 : 3.4;
-      const sprite = makePillSprite(nd.label, nd.hex, 'rgba(6, 14, 28, 0.94)', '#ffffff', nd.level === 0 ? 30 : 25, sX, sY);
+      const pillBg = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(6, 14, 28, 0.94)';
+      const pillTxt = light ? '#0f172a' : '#ffffff';
+      const pillBorder = light
+        ? (nd.group === 'root' ? '#6d28d9' : nd.group === 'td' ? '#0284c7' : '#c2410c')
+        : nd.hex;
+      const sprite = makePillSprite(nd.label, pillBorder, pillBg, pillTxt, nd.level === 0 ? 30 : 25, sX, sY);
       sprite.position.set(0, labelY, 0.5);
       sprite.material.opacity = 0;
       mesh.add(sprite);
@@ -396,6 +564,9 @@ class HeroConstellation {
         halo,
         ring,
         sprite,
+        labelY,
+        sX,
+        sY,
         appearAt,
         idx
       };
@@ -599,6 +770,41 @@ class HeroConstellation {
           </div>
         </div>
       </div>`;
+  }
+
+  setTheme(theme) {
+    const light = theme === 'light';
+    this._nodes.forEach(mesh => {
+      const nd = mesh.userData;
+      const col = light
+        ? (nd.group === 'root' ? 0x6d28d9 : nd.group === 'td' ? 0x0284c7 : 0xc2410c)
+        : nd.color;
+      const hex = light
+        ? (nd.group === 'root' ? '#6d28d9' : nd.group === 'td' ? '#0284c7' : '#c2410c')
+        : nd.hex;
+      mesh.material.color.setHex(col);
+      mesh.material.emissive.setHex(col);
+      mesh.material.emissiveIntensity = light ? 0.2 : 0.45;
+      nd.halo.material.color.setHex(col);
+      nd.ring.material.color.setHex(col);
+
+      // Rebuild crisp pill sprite for new theme
+      const oldOp = nd.sprite.material.opacity;
+      mesh.remove(nd.sprite);
+      const pillBg = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(6, 14, 28, 0.94)';
+      const pillTxt = light ? '#0f172a' : '#ffffff';
+      const newSprite = makePillSprite(nd.label, hex, pillBg, pillTxt, nd.level === 0 ? 30 : 25, nd.sX, nd.sY);
+      newSprite.position.set(0, nd.labelY, 0.5);
+      newSprite.material.opacity = oldOp;
+      mesh.add(newSprite);
+      nd.sprite = newSprite;
+    });
+    this._edges.forEach(ed => {
+      const isTD = ed.color === 0x00ffe7 || ed.color === 0x00d4ff;
+      const col = light ? (isTD ? 0x0284c7 : 0xc2410c) : ed.color;
+      ed.mat.color.setHex(col);
+      ed.pulse.material.color.setHex(col);
+    });
   }
 
   _onResize() {
@@ -895,14 +1101,15 @@ class ParseTreeVisualizer {
       return;
     }
 
+    const light = isLightTheme();
     this._renderer.setSize(W, H);
     this._renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this._renderer.setClearColor(0x040b18, 0.65);
+    this._renderer.setClearColor(light ? 0xeaf2fc : 0x040b18, light ? 0.92 : 0.65);
     container.appendChild(this._renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const dirLight = new THREE.DirectionalLight(0x00ffe7, 0.9);
+    scene.add(new THREE.AmbientLight(0xffffff, light ? 0.92 : 0.85));
+    const dirLight = new THREE.DirectionalLight(light ? 0x0284c7 : 0x00ffe7, 0.9);
     dirLight.position.set(10, 20, 25);
     scene.add(dirLight);
 
@@ -984,15 +1191,21 @@ class ParseTreeVisualizer {
     const treeGroup = new THREE.Group();
     scene.add(treeGroup);
 
-    // 2. Build 3D Node Meshes + High-Contrast Label Badges
+    // 2. Build 3D Node Meshes + High-Contrast Label Badges (theme-aware!)
     const nodeObjs = rawNodes.map((nd, idx) => {
-      const colNum = nd.isEps ? 0xbf00ff : nd.isLeaf ? 0xffaa00 : 0x00ffe7;
-      const colHex = nd.isEps ? '#d580ff' : nd.isLeaf ? '#ffbb33' : '#00ffe7';
+      const colNum = light
+        ? (nd.isEps ? 0x6d28d9 : nd.isLeaf ? 0xc2410c : 0x0284c7)
+        : (nd.isEps ? 0xbf00ff : nd.isLeaf ? 0xffaa00 : 0x00ffe7);
+      const colHex = light
+        ? (nd.isEps ? '#6d28d9' : nd.isLeaf ? '#c2410c' : '#0284c7')
+        : (nd.isEps ? '#d580ff' : nd.isLeaf ? '#ffbb33' : '#00ffe7');
+      const badgeBg  = light ? '#ffffff' : '#061224';
+      const badgeTxt = light ? '#0f172a' : '#ffffff';
 
       const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.95, 24, 24),
         new THREE.MeshStandardMaterial({
-          color: colNum, emissive: colNum, emissiveIntensity: 0.45,
+          color: colNum, emissive: colNum, emissiveIntensity: light ? 0.2 : 0.45,
           transparent: true, opacity: 0
         })
       );
@@ -1006,7 +1219,7 @@ class ParseTreeVisualizer {
       );
       mesh.add(ring);
 
-      const sprite = makeCircleBadgeSprite(nd.label, colHex, '#061224', '#ffffff', 1.9);
+      const sprite = makeCircleBadgeSprite(nd.label, colHex, badgeBg, badgeTxt, 1.9);
       sprite.position.set(nd.x, nd.y + 1.85, 0.6);
       sprite.material.opacity = 0;
 
@@ -1023,7 +1236,7 @@ class ParseTreeVisualizer {
         new THREE.Vector3(a.x, a.y, 0),
         new THREE.Vector3(b.x, b.y, 0)
       ]);
-      const mat = new THREE.LineBasicMaterial({ color: 0x5ae6ff, transparent: true, opacity: 0 });
+      const mat = new THREE.LineBasicMaterial({ color: light ? 0x0369a1 : 0x5ae6ff, transparent: true, opacity: 0 });
       const line = new THREE.Line(geo, mat);
       treeGroup.add(line);
       return { line, mat, rank: revealRank[cIdx] ?? cIdx };
@@ -1046,14 +1259,18 @@ class ParseTreeVisualizer {
       e.preventDefault();
     }, { passive: false });
 
-    // 5. Single-loop deterministic construction animation
-    const stepDelay = Math.min(0.26, Math.max(0.12, 3.2 / Math.max(rawNodes.length, 1)));
+    // 5. Single-loop deterministic construction animation (speed-controlled!)
+    const stepDelay = Math.min(0.32, Math.max(0.14, 3.6 / Math.max(rawNodes.length, 1)));
     const statusEl = document.getElementById('treeBuildStatus');
-    this._startTime = performance.now();
+    this._simTime = 0;
+    let lastNow = performance.now();
 
     const animate = (now) => {
       this._animId = requestAnimationFrame(animate);
-      const elapsed = (now - this._startTime) / 1000;
+      const dt = Math.min(0.1, (now - lastNow) / 1000);
+      lastNow = now;
+      this._simTime += dt * getAnimSpeed();
+      const elapsed = this._simTime;
 
       if (!isDrag) rotY = Math.sin(elapsed * 0.35) * 0.25;
       treeGroup.rotation.y = rotY;
@@ -1085,12 +1302,12 @@ class ParseTreeVisualizer {
       edgeObjs.forEach(ed => {
         const startT = ed.rank * stepDelay;
         const p = Math.max(0, Math.min(1, (elapsed - startT) / 0.28));
-        ed.mat.opacity = p * 0.65;
+        ed.mat.opacity = p * (light ? 0.8 : 0.65);
       });
 
       if (statusEl) {
         if (builtCount < nodeObjs.length) {
-          statusEl.textContent = `🔨 Building Parse Tree: ${builtCount} / ${nodeObjs.length} nodes…`;
+          statusEl.textContent = `🔨 Building Parse Tree (${getAnimSpeed()}×): ${builtCount} / ${nodeObjs.length} nodes…`;
         } else {
           statusEl.textContent = `✓ Parse Tree Complete (${nodeObjs.length} nodes) · Drag to rotate · Scroll to zoom`;
         }
@@ -1102,7 +1319,7 @@ class ParseTreeVisualizer {
   }
 
   replay() {
-    this._startTime = performance.now();
+    this._simTime = 0;
   }
 
   _render2D(treeData) {
@@ -1180,14 +1397,15 @@ class LRDfaVisualizer {
       return;
     }
 
+    const light = isLightTheme();
     this._renderer.setSize(W, H);
     this._renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this._renderer.setClearColor(0x040b18, 0.65);
+    this._renderer.setClearColor(light ? 0xeaf2fc : 0x040b18, light ? 0.92 : 0.65);
     container.appendChild(this._renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const pLight = new THREE.PointLight(0xffaa00, 1.0, 200);
+    scene.add(new THREE.AmbientLight(0xffffff, light ? 0.92 : 0.85));
+    const pLight = new THREE.PointLight(light ? 0xc2410c : 0xffaa00, 1.0, 200);
     pLight.position.set(20, 25, 40);
     scene.add(pLight);
 
@@ -1221,13 +1439,19 @@ class LRDfaVisualizer {
 
       const isStart = i === 0;
       const hasAccept = (st.items || []).some(it => it.includes("'") && it.trim().endsWith('.'));
-      const colNum = isStart ? 0x00ff88 : hasAccept ? 0x00ffe7 : 0xffaa00;
-      const colHex = isStart ? '#00ff88' : hasAccept ? '#00ffe7' : '#ffbb33';
+      const colNum = light
+        ? (isStart ? 0x059669 : hasAccept ? 0x0284c7 : 0xc2410c)
+        : (isStart ? 0x00ff88 : hasAccept ? 0x00ffe7 : 0xffaa00);
+      const colHex = light
+        ? (isStart ? '#059669' : hasAccept ? '#0284c7' : '#c2410c')
+        : (isStart ? '#00ff88' : hasAccept ? '#00ffe7' : '#ffbb33');
+      const badgeBg  = light ? '#ffffff' : '#061224';
+      const badgeTxt = light ? '#0f172a' : '#ffffff';
 
       const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(1.75, 24, 24),
         new THREE.MeshStandardMaterial({
-          color: colNum, emissive: colNum, emissiveIntensity: 0.45,
+          color: colNum, emissive: colNum, emissiveIntensity: light ? 0.2 : 0.45,
           transparent: true, opacity: 0
         })
       );
@@ -1242,7 +1466,7 @@ class LRDfaVisualizer {
       mesh.add(halo);
 
       const stId = st.id !== undefined ? st.id : i;
-      const sprite = makeCircleBadgeSprite('I' + stId, colHex, '#061224', '#ffffff', 2.2);
+      const sprite = makeCircleBadgeSprite('I' + stId, colHex, badgeBg, badgeTxt, 2.2);
       sprite.position.set(x, y - 2.9, z + 0.8);
       sprite.material.opacity = 0;
 
@@ -1263,8 +1487,10 @@ class LRDfaVisualizer {
       if (!a || !b) return;
 
       const isNT = !!tr.is_non_terminal;
-      const colNum = isNT ? 0xffaa00 : 0x00ffe7;
-      const colHex = isNT ? '#ffbb33' : '#00ffe7';
+      const colNum = light ? (isNT ? 0xc2410c : 0x0284c7) : (isNT ? 0xffaa00 : 0x00ffe7);
+      const colHex = light ? (isNT ? '#c2410c' : '#0284c7') : (isNT ? '#ffbb33' : '#00ffe7');
+      const symBg  = light ? 'rgba(255,255,255,0.95)' : 'rgba(5,12,24,0.92)';
+      const symTxt = light ? '#0f172a' : '#ffffff';
 
       const pA = new THREE.Vector3(a.x, a.y, a.z);
       const pB = new THREE.Vector3(b.x, b.y, b.z);
@@ -1304,8 +1530,8 @@ class LRDfaVisualizer {
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
       dfaGroup.add(arrow);
 
-      // Transition symbol label
-      const symSprite = makeCircleBadgeSprite(tr.symbol || '', colHex, 'rgba(5,12,24,0.9)', '#ffffff', 1.35);
+      // Transition symbol label (theme-aware!)
+      const symSprite = makeCircleBadgeSprite(tr.symbol || '', colHex, symBg, symTxt, 1.35);
       symSprite.position.copy(midPt).add(new THREE.Vector3(0, 0, 0.7));
       symSprite.material.opacity = 0;
       dfaGroup.add(symSprite);
@@ -1352,16 +1578,20 @@ class LRDfaVisualizer {
       e.preventDefault();
     }, { passive: false });
 
-    // 4. Deterministic state-by-state then edge-by-edge construction animation
-    const stateStep = Math.min(0.24, Math.max(0.12, 2.8 / Math.max(count, 1)));
+    // 4. Deterministic state-by-state then edge-by-edge construction animation (speed-controlled!)
+    const stateStep = Math.min(0.3, Math.max(0.14, 3.2 / Math.max(count, 1)));
     const edgesStart = count * stateStep + 0.15;
-    const edgeStep = Math.min(0.12, Math.max(0.05, 2.2 / Math.max(edgeObjs.length, 1)));
+    const edgeStep = Math.min(0.15, Math.max(0.06, 2.5 / Math.max(edgeObjs.length, 1)));
     const statusEl = document.getElementById('dfaBuildStatus');
-    this._startTime = performance.now();
+    this._simTime = 0;
+    let lastNow = performance.now();
 
     const animate = (now) => {
       this._animId = requestAnimationFrame(animate);
-      const elapsed = (now - this._startTime) / 1000;
+      const dt = Math.min(0.1, (now - lastNow) / 1000);
+      lastNow = now;
+      this._simTime += dt * getAnimSpeed();
+      const elapsed = this._simTime;
 
       if (!isDrag) rotY = Math.sin(elapsed * 0.3) * 0.25;
       dfaGroup.rotation.y = rotY;
@@ -1386,16 +1616,16 @@ class LRDfaVisualizer {
       edgeObjs.forEach((ed, i) => {
         const p = Math.max(0, Math.min(1, (elapsed - (edgesStart + i * edgeStep)) / 0.25));
         if (p > 0) edgesBuilt++;
-        ed.mat.opacity = p * 0.72;
-        ed.arrow.material.opacity = p * 0.92;
-        ed.symSprite.material.opacity = p * 0.95;
+        ed.mat.opacity = p * (light ? 0.85 : 0.72);
+        ed.arrow.material.opacity = p * 0.94;
+        ed.symSprite.material.opacity = p * 0.96;
       });
 
       if (statusEl) {
         if (statesBuilt < count) {
-          statusEl.textContent = `🔨 Constructing LR States: I0 … I${statesBuilt - 1} (${statesBuilt}/${count})`;
+          statusEl.textContent = `🔨 Constructing LR States (${getAnimSpeed()}×): I0 … I${statesBuilt - 1} (${statesBuilt}/${count})`;
         } else if (edgesBuilt < edgeObjs.length) {
-          statusEl.textContent = `🔗 Adding GOTO Transitions: ${edgesBuilt} / ${edgeObjs.length}…`;
+          statusEl.textContent = `🔗 Adding GOTO Transitions (${getAnimSpeed()}×): ${edgesBuilt} / ${edgeObjs.length}…`;
         } else {
           statusEl.textContent = `✓ DFA Complete (${count} states, ${edgeObjs.length} transitions) · Click a state · Drag to rotate`;
         }
@@ -1407,7 +1637,7 @@ class LRDfaVisualizer {
   }
 
   replay() {
-    this._startTime = performance.now();
+    this._simTime = 0;
   }
 
   _render2D(dfaData) {
@@ -1474,36 +1704,38 @@ class LiveParseAnimator {
     const rules = (data && data.original_rules && data.original_rules.length)
       ? data.original_rules.filter(Boolean)
       : ['E -> E + T | T', 'T -> T * F | F', 'F -> ( E ) | id'];
-    const particles = Array.from({ length: 24 }, () => ({
+    const particles = Array.from({ length: 24 }, (_, idx) => ({
       x: Math.random() * canvas.width, y: Math.random() * canvas.height,
       vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6,
-      col: ['#00ffe7', '#bf00ff', '#ffaa00', '#00ff88'][Math.floor(Math.random() * 4)],
-      r: 1.5 + Math.random() * 2.2
+      ci: idx % 4,
+      r: 2 + Math.random() * 2.5
     }));
     let t = 0;
     const draw = () => {
       this._timers['Grammar'] = requestAnimationFrame(draw);
-      t += 0.016;
+      t += 0.016 * getAnimSpeed();
+      const light = isLightTheme();
+      const pal = light ? ['#0284c7', '#6d28d9', '#c2410c', '#047857'] : ['#00ffe7', '#bf00ff', '#ffaa00', '#00ff88'];
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(4, 12, 24, 0.85)';
+      ctx.fillStyle = light ? '#edf4fc' : 'rgba(4, 12, 24, 0.85)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       particles.forEach(p => {
-        p.x += p.vx; p.y += p.vy;
+        p.x += p.vx * getAnimSpeed(); p.y += p.vy * getAnimSpeed();
         if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
         if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.col + '88'; ctx.fill();
+        ctx.fillStyle = pal[p.ci] + (light ? '55' : '88'); ctx.fill();
       });
 
-      ctx.font = '600 14px "Fira Code", monospace';
+      ctx.font = '700 14px "Fira Code", monospace';
       ctx.textAlign = 'left';
       rules.slice(0, 6).forEach((rule, i) => {
-        const alpha = 0.65 + 0.3 * Math.sin(t * 1.1 + i * 1.1);
+        const alpha = 0.72 + 0.25 * Math.sin(t * 1.1 + i * 1.1);
         const cols = Math.min(3, Math.max(1, rules.length));
         const x = 28 + (i % cols) * ((canvas.width - 56) / cols);
         const y = 46 + Math.floor(i / cols) * 52 + Math.sin(t * 0.7 + i) * 3;
-        ctx.fillStyle = `rgba(0, 255, 231, ${alpha})`;
+        ctx.fillStyle = light ? `rgba(3, 105, 161, ${alpha})` : `rgba(0, 255, 231, ${alpha})`;
         ctx.fillText(rule.length > 26 ? rule.slice(0, 26) + '…' : rule, x, y);
       });
     };
@@ -1520,23 +1752,24 @@ class LiveParseAnimator {
     nts.forEach((nt, i) => {
       const tokens = Array.isArray(first[nt]) ? first[nt] : Object.keys(first[nt] || {});
       tokens.slice(0, 5).forEach((tok, j) => {
-        orbs.push({ nt, label: tok, px: positions[i].x, py: positions[i].y, phase: j * (Math.PI * 2 / Math.max(tokens.length, 1)), col: i % 2 === 0 ? '#00ffe7' : '#ffaa00' });
+        orbs.push({ nt, label: tok, px: positions[i].x, py: positions[i].y, phase: j * (Math.PI * 2 / Math.max(tokens.length, 1)), alt: i % 2 === 1 });
       });
     });
     let t = 0;
     const draw = () => {
       this._timers['Sets'] = requestAnimationFrame(draw);
-      t += 0.016;
+      t += 0.016 * getAnimSpeed();
+      const light = isLightTheme();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(4, 12, 24, 0.85)';
+      ctx.fillStyle = light ? '#edf4fc' : 'rgba(4, 12, 24, 0.85)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       nts.forEach((nt, i) => {
         const { x, y } = positions[i];
         const r = 20 + Math.sin(t * 1.2 + i) * 2;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 255, 231, 0.22)'; ctx.fill();
-        ctx.strokeStyle = '#00ffe7'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = light ? '#0284c7' : 'rgba(0, 255, 231, 0.22)'; ctx.fill();
+        ctx.strokeStyle = light ? '#0369a1' : '#00ffe7'; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px "Fira Code", monospace'; ctx.textAlign = 'center';
         ctx.fillText(nt, x, y + 5);
       });
@@ -1545,9 +1778,10 @@ class LiveParseAnimator {
         const angle = t * 0.75 + orb.phase;
         const rx = orb.px + Math.cos(angle) * 44, ry = orb.py + Math.sin(angle) * 24;
         ctx.beginPath(); ctx.arc(rx, ry, 13, 0, Math.PI * 2);
-        ctx.fillStyle = '#071428'; ctx.fill();
-        ctx.strokeStyle = orb.col; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px "Fira Code", monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = light ? '#ffffff' : '#071428'; ctx.fill();
+        ctx.strokeStyle = light ? (orb.alt ? '#c2410c' : '#0284c7') : (orb.alt ? '#ffaa00' : '#00ffe7');
+        ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = light ? '#0f172a' : '#ffffff'; ctx.font = 'bold 10px "Fira Code", monospace'; ctx.textAlign = 'center';
         ctx.fillText(orb.label, rx, ry + 4);
       });
       ctx.textAlign = 'left';
@@ -1569,29 +1803,32 @@ class LiveParseAnimator {
     let t = 0;
     const draw = () => {
       this._timers['Tables'] = requestAnimationFrame(draw);
-      t += 0.016;
+      t += 0.016 * getAnimSpeed();
+      const light = isLightTheme();
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(4, 12, 24, 0.85)';
+      ctx.fillStyle = light ? '#edf4fc' : 'rgba(4, 12, 24, 0.85)';
       ctx.fillRect(0, 0, W, H);
       const litCell = Math.floor(t * 2.5) % (syms.length * nts.length);
       ctx.font = 'bold 11px "Fira Code", monospace';
 
-      ctx.fillStyle = 'rgba(0, 255, 231, 0.12)';
+      ctx.fillStyle = light ? 'rgba(2, 132, 199, 0.14)' : 'rgba(0, 255, 231, 0.12)';
       ctx.fillRect(70, 0, W - 70, cellH);
       syms.forEach((s, j) => {
-        ctx.fillStyle = '#00ffe7'; ctx.textAlign = 'center';
+        ctx.fillStyle = light ? '#0369a1' : '#00ffe7'; ctx.textAlign = 'center';
         ctx.fillText(s, 70 + j * cellW + cellW / 2, cellH * 0.72);
       });
       nts.forEach((nt, i) => {
         const y = cellH + i * cellH;
-        ctx.fillStyle = '#00ffe7'; ctx.textAlign = 'right';
+        ctx.fillStyle = light ? '#0369a1' : '#00ffe7'; ctx.textAlign = 'right';
         ctx.fillText(nt, 60, y + cellH * 0.68);
         syms.forEach((s, j) => {
           const x = 70 + j * cellW, idx = i * syms.length + j;
           const isLit = idx === litCell;
-          ctx.fillStyle = isLit ? 'rgba(0, 255, 231, 0.32)' : 'rgba(255, 255, 255, 0.03)';
+          ctx.fillStyle = isLit
+            ? (light ? 'rgba(2, 132, 199, 0.28)' : 'rgba(0, 255, 231, 0.32)')
+            : (light ? 'rgba(255, 255, 255, 0.75)' : 'rgba(255, 255, 255, 0.03)');
           ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
-          ctx.strokeStyle = 'rgba(0, 255, 231, 0.16)'; ctx.lineWidth = 1;
+          ctx.strokeStyle = light ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 255, 231, 0.16)'; ctx.lineWidth = 1;
           ctx.strokeRect(x, y, cellW, cellH);
         });
       });
@@ -1616,18 +1853,23 @@ class WelcomeScene {
     this._renderer.setClearColor(0x000000, 0);
     this.container.appendChild(this._renderer.domElement);
     const scene  = new THREE.Scene();
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+    dl.position.set(10, 15, 20);
+    scene.add(dl);
     const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 500);
     camera.position.set(0, 0, 24);
     const symbols = ['E', '+', 'T', '*', 'F', 'id', '(', ')', '$'];
-    const helixMeshes = symbols.map((sym, i) => {
+    this._helixMeshes = symbols.map((sym, i) => {
       const angle = (i / symbols.length) * Math.PI * 4;
       const r = 6.5;
+      const col = i % 2 === 0 ? 0x00ffe7 : 0xffaa00;
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(1.1, 16, 16),
-        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00ffe7 : 0xffaa00, transparent: true, opacity: 0.9 })
+        new THREE.SphereGeometry(1.15, 20, 20),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3, roughness: 0.25, transparent: true, opacity: 0.92 })
       );
       mesh.position.set(Math.cos(angle) * r, i * 1.9 - symbols.length * 0.95, Math.sin(angle) * r);
-      mesh.userData = { angle, r };
+      mesh.userData = { angle, r, even: i % 2 === 0 };
       scene.add(mesh);
       return mesh;
     });
@@ -1635,7 +1877,7 @@ class WelcomeScene {
     const animate = () => {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
-      helixMeshes.forEach(m => {
+      this._helixMeshes.forEach(m => {
         const angle = m.userData.angle + t * 0.55;
         m.position.x = Math.cos(angle) * m.userData.r;
         m.position.z = Math.sin(angle) * m.userData.r;
@@ -1645,6 +1887,17 @@ class WelcomeScene {
       this._renderer.render(scene, camera);
     };
     animate();
+  }
+
+  setTheme(theme) {
+    if (!this._helixMeshes) return;
+    const light = theme === 'light';
+    this._helixMeshes.forEach(m => {
+      const col = light ? (m.userData.even ? 0x0284c7 : 0xc2410c) : (m.userData.even ? 0x00ffe7 : 0xffaa00);
+      m.material.color.setHex(col);
+      m.material.emissive.setHex(col);
+      m.material.emissiveIntensity = light ? 0.15 : 0.35;
+    });
   }
 }
 

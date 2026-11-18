@@ -12,17 +12,22 @@ const State = {
   traceIdx: 0,
   traceTimer: null,
   voiceOn: false,
+  animSpeed: 1,
+  bgScene: null,
+  heroScene: null,
+  welcomeScene: null,
   treeViz: null,
   dfaViz: null,
   stackViz: null,
   liveAnim: new LiveParseAnimator()
 };
+window.ANIM_SPEED = 1;
 
 /* ─── Boot ─── */
 document.addEventListener('DOMContentLoaded', () => {
-  new BackgroundScene('bgCanvas');
-  new HeroConstellation('hero3DContainer');
-  new WelcomeScene('welcome3d');
+  State.bgScene      = new BackgroundScene('bgCanvas');
+  State.heroScene    = new HeroConstellation('hero3DContainer');
+  State.welcomeScene = new WelcomeScene('welcome3d');
   // Init stack visualizer
   State.stackViz = new StackVisualizer('stackVizStage', 'inputTokenRow', 'saText');
   loadPresets();
@@ -88,12 +93,46 @@ function wireUI() {
     });
   });
 
-  /* Theme */
+  /* Theme (updates CSS + ALL 3D scenes seamlessly!) */
   document.getElementById('btnTheme').addEventListener('click', () => {
     const html = document.documentElement;
-    const isLight = html.dataset.theme === 'light';
-    html.dataset.theme = isLight ? 'dark' : 'light';
-    document.getElementById('btnTheme').textContent = isLight ? '☀️ Light' : '🌙 Dark';
+    const nextTheme = html.dataset.theme === 'light' ? 'dark' : 'light';
+    html.dataset.theme = nextTheme;
+    document.getElementById('btnTheme').textContent = nextTheme === 'light' ? '🌙 Dark' : '☀️ Light';
+
+    if (State.bgScene?.setTheme)      State.bgScene.setTheme(nextTheme);
+    if (State.heroScene?.setTheme)    State.heroScene.setTheme(nextTheme);
+    if (State.welcomeScene?.setTheme) State.welcomeScene.setTheme(nextTheme);
+
+    // Re-render active 3D Tree / DFA with matching theme colors
+    if (State.currentData) {
+      const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+      if (activeTab === 'tree' && !document.getElementById('tree2dBtn')?.classList.contains('active')) {
+        renderParseTree(State.currentData, false);
+      } else if (activeTab === 'dfa' && !document.getElementById('dfa2dBtn')?.classList.contains('active')) {
+        renderDFA(State.currentData, false);
+      }
+    }
+  });
+
+  /* Visualizer Speed Level controls (synced across Trace, Tree & DFA) */
+  document.querySelectorAll('.speed-btn[data-speed]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const spd = Number(btn.dataset.speed) || 1;
+      State.animSpeed = spd;
+      window.ANIM_SPEED = spd;
+      document.querySelectorAll('.speed-btn[data-speed]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.speed) === spd);
+      });
+      // If trace auto-play is running, seamlessly restart interval at new speed
+      if (State.traceTimer) {
+        clearInterval(State.traceTimer);
+        State.traceTimer = setInterval(() => {
+          if (State.traceIdx >= State.traceSteps.length - 1) { stopPlay(); return; }
+          setTraceStep(State.traceIdx + 1);
+        }, Math.round(950 / State.animSpeed));
+      }
+    });
   });
 
   /* Voice */
@@ -617,7 +656,7 @@ function togglePlay() {
   State.traceTimer = setInterval(() => {
     if (State.traceIdx >= State.traceSteps.length - 1) { stopPlay(); return; }
     setTraceStep(State.traceIdx + 1);
-  }, 900);
+  }, Math.round(950 / (State.animSpeed || 1)));
 }
 function stopPlay() {
   if (State.traceTimer) { clearInterval(State.traceTimer); State.traceTimer = null; }

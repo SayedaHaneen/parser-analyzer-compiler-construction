@@ -2866,3 +2866,503 @@ code, .mono { font-family: var(--font-mono); }
     height: 360px !important;
   }
 }
+
+
+/* =====================================================================
+   EXTENSION 4 — Speed Controls, Topic Quiz & Practice Problems,
+   Study 3D Backdrop, & Complete High-Contrast Daylight Theme Overhaul
+   ===================================================================== */
+
+/* ── Let 3D floating balls shine subtly behind Study Page too ── */
+.study-page {
+  background: rgba(4, 8, 18, 0.74) !important;
+  backdrop-filter: blur(4px);
+}
+.study-main {
+  background: transparent !important;
+}
+
+/* ── Visualizer Speed Controls ── */
+.speed-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 9px;
+  background: var(--surface-code);
+  border: 1px solid var(--glass-border);
+}
+.speed-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  padding: 0 0.2rem;
+}
+.speed-btn {
+  padding: 0.24rem 0.52rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.speed-btn:hover {
+  color: var(--neon-cyan);
+  border-color: var(--glass-border);
+}
+.speed-btn.active {
+  background: var(--neon-cyan);
+  color: #020814;
+  font-weight: 800;
+}
+.speed-compact {
+  margin-right: 0.35rem;
+}
+
+/* ── Study Notes Footer Buttons ── */
+.note-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+}
+.note-footer-actions .use-method-btn {
+  margin-top: 0;
+}
+.practice-topic-btn {
+  padding: 0.8rem 1.6rem;
+  background: var(--surface-card);
+  border: 1.5px solid var(--neon-purple);
+  border-radius: 50px;
+  color: var(--neon-purple);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.practice-topic-btn:hover {
+  background: rgba(191, 0, 255, 0.14);
+  transform: translateY(-2px);
+}
+
+/* ── Topic Quiz & Practice Controls ── */
+.quiz-controls-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.15rem 1.3rem;
+  margin-bottom: 1.25rem;
+  background: var(--surface-card);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+}
+.quiz-ctrl-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}
+.quiz-topic-pills,
+.quiz-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.qtopic-pill,
+.qmode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 50px;
+  background: var(--surface-input);
+  border: 1px solid var(--glass-border);
+  color: var(--text-white);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+  font-family: var(--font-sans);
+}
+.qtopic-pill:hover,
+.qmode-pill:hover {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+}
+.qtopic-pill.active {
+  background: var(--neon-cyan);
+  border-color: var(--neon-cyan);
+  color: #020814;
+  font-weight: 800;
+}
+.qmode-pill.active {
+  background: var(--neon-purple);
+  border-color: var(--neon-purple);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.quiz-summary-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background: var(--surface-code);
+  border: 1px solid var(--glass-border);
+  font-size: 0.84rem;
+  color: var(--text-dim);
+}
+.quiz-summary-strip strong {
+  color: var(--neon-cyan);
+}
+
+.quiz-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.qtype-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.qtype-mcq {
+  background: rgba(0, 255, 231, 0.12);
+  border: 1px solid rgba(0, 255, 231, 0.4);
+  color: var(--neon-cyan);
+}
+.qtype-prac {
+  background: rgba(255, 170, 0, 0.14);
+  border: 1px solid rgba(255, 170, 0, 0.45);
+  color: var(--neon-amber);
+}
+
+/* ── Hands-On Practice Problem Card ── */
+.practice-grammar {
+  background: var(--surface-code);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--neon-cyan);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--neon-cyan);
+  margin-bottom: 0.9rem;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.practice-input-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+.practice-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--glass-border);
+  background: var(--surface-input);
+  color: var(--text-white);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.practice-input:focus {
+  border-color: var(--neon-cyan);
+}
+.practice-check-btn {
+  padding: 0.7rem 1.35rem;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+  color: #020814;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.practice-check-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+.practice-helper-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.practice-aux-btn {
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: var(--surface-code);
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.practice-aux-btn:hover {
+  border-color: var(--neon-amber);
+  color: var(--neon-amber);
+}
+.practice-hint-box {
+  margin-top: 0.7rem;
+  padding: 0.65rem 0.95rem;
+  border-radius: 9px;
+  background: rgba(255, 170, 0, 0.1);
+  border-left: 3px solid var(--neon-amber);
+  color: var(--text-white);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.practice-solution-box {
+  margin-top: 0.7rem;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: var(--surface-code);
+  border: 1px solid var(--neon-green);
+  color: var(--neon-green);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* =====================================================================
+   COMPLETE DAYLIGHT (LIGHT) THEME OVERHAUL
+   High-contrast ink navy on crisp daylight porcelain + vivid 3D colors
+   ===================================================================== */
+[data-theme="light"] {
+  --bg-deep: #f2f6fc;
+  --bg-mid: #e4edf8;
+  --neon-cyan: #0369a1;
+  --neon-purple: #6d28d9;
+  --neon-amber: #c2410c;
+  --neon-pink: #be123c;
+  --neon-green: #047857;
+  --conflict-red: #b91c1c;
+  --text-white: #0f172a;
+  --text-dim: #1e293b;
+  --text-muted: #475569;
+  --glass: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(15, 23, 42, 0.15);
+  --surface-nav: rgba(255, 255, 255, 0.90);
+  --surface-card: rgba(255, 255, 255, 0.88);
+  --surface-sidebar: rgba(241, 246, 253, 0.93);
+  --surface-code: rgba(236, 243, 252, 0.96);
+  --surface-input: #ffffff;
+  --surface-hover: rgba(2, 132, 199, 0.1);
+}
+
+[data-theme="light"] body {
+  background: linear-gradient(160deg, #f4f8ff 0%, #e7f0fb 55%, #eef2ff 100%);
+  color: #0f172a;
+}
+
+/* Soft daylight shadows on cards & panels */
+[data-theme="light"] .panel,
+[data-theme="light"] .results-panel,
+[data-theme="light"] .quiz-card,
+[data-theme="light"] .note-section,
+[data-theme="light"] .inspector-card {
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+}
+
+/* Study page daylight glass so 3D balls float cleanly behind */
+[data-theme="light"] .study-page {
+  background: rgba(242, 246, 252, 0.72) !important;
+}
+
+/* Primary gradient buttons: ALWAYS crisp white text in daylight! */
+[data-theme="light"] .cta-primary,
+[data-theme="light"] .analyze-btn,
+[data-theme="light"] .use-method-btn,
+[data-theme="light"] .inspector-cta,
+[data-theme="light"] .practice-check-btn,
+[data-theme="light"] .vtgl-btn.active,
+[data-theme="light"] .speed-btn.active,
+[data-theme="light"] .qtopic-pill.active {
+  color: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(3, 105, 161, 0.28);
+}
+[data-theme="light"] .nav-logo {
+  color: #ffffff;
+}
+
+/* Hero & 3D canvas containers in daylight */
+[data-theme="light"] #hero3DContainer {
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.72), rgba(224, 238, 254, 0.62) 78%);
+  border: 1.5px solid rgba(2, 132, 199, 0.25);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+}
+[data-theme="light"] .viz-canvas-box {
+  background: #eaf2fc !important;
+  border: 1.5px solid rgba(2, 132, 199, 0.24);
+}
+[data-theme="light"] .viz-status-pill {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(2, 132, 199, 0.3);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+/* Daylight text visibility for ALL badges, chips, errors, conflicts & stack cubes */
+[data-theme="light"] .stack-viz-container {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+[data-theme="light"] .stack-cube-nt {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: #0284c7;
+  color: #0369a1;
+}
+[data-theme="light"] .stack-cube-term {
+  background: rgba(194, 65, 12, 0.12);
+  border-color: #c2410c;
+  color: #9a3412;
+}
+[data-theme="light"] .stack-cube-state {
+  background: rgba(109, 40, 217, 0.12);
+  border-color: #6d28d9;
+  color: #5b21b6;
+}
+[data-theme="light"] .stack-cube-dollar {
+  background: #e2e8f0;
+  border-color: #64748b;
+  color: #1e293b;
+}
+[data-theme="light"] .tag-top {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+[data-theme="light"] .tag-push {
+  background: #047857;
+  color: #ffffff;
+  border-color: #047857;
+}
+[data-theme="light"] .tag-pop {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+[data-theme="light"] .input-chip {
+  background: #fff7ed;
+  border-color: #ea580c;
+  color: #9a3412;
+}
+[data-theme="light"] .input-chip.lookahead {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+}
+[data-theme="light"] .input-chip.lookahead .lookahead-tag {
+  color: #e0f2fe;
+}
+[data-theme="light"] .conflict-cell {
+  background: rgba(220, 38, 38, 0.14) !important;
+  color: #991b1b !important;
+  border-color: #dc2626 !important;
+}
+[data-theme="light"] .conflict-item,
+[data-theme="light"] .rejected,
+[data-theme="light"] .status-err {
+  color: #991b1b !important;
+  background: rgba(220, 38, 38, 0.1);
+}
+[data-theme="light"] .accepted,
+[data-theme="light"] .status-ok {
+  color: #065f46 !important;
+  background: rgba(4, 120, 87, 0.1);
+}
+[data-theme="light"] .trace-tbl .active-step td {
+  background: rgba(2, 132, 199, 0.15) !important;
+  color: #0f172a !important;
+}
+[data-theme="light"] .act-shift { color: #0369a1 !important; font-weight: 700; }
+[data-theme="light"] .act-reduce { color: #b45309 !important; font-weight: 700; }
+[data-theme="light"] .act-accept { color: #047857 !important; font-weight: 700; }
+[data-theme="light"] .set-tok {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
+}
+[data-theme="light"] .set-tok.amber {
+  background: rgba(194, 65, 12, 0.12);
+  border-color: rgba(194, 65, 12, 0.35);
+  color: #9a3412;
+}
+[data-theme="light"] .set-tok.pink {
+  background: rgba(190, 18, 60, 0.1);
+  border-color: rgba(190, 18, 60, 0.35);
+  color: #9f1239;
+}
+[data-theme="light"] .set-tok.purple {
+  background: rgba(109, 40, 217, 0.1);
+  border-color: rgba(109, 40, 217, 0.35);
+  color: #5b21b6;
+}
+[data-theme="light"] .td-tag,
+[data-theme="light"] .td-badge {
+  background: rgba(2, 132, 199, 0.12);
+  border-color: rgba(2, 132, 199, 0.4);
+  color: #0369a1;
+}
+[data-theme="light"] .bu-tag,
+[data-theme="light"] .bu-badge {
+  background: rgba(194, 65, 12, 0.12);
+  border-color: rgba(194, 65, 12, 0.4);
+  color: #9a3412;
+}
+[data-theme="light"] .practice-grammar {
+  color: #0369a1;
+  background: #f1f6fd;
+}
+[data-theme="light"] .practice-solution-box {
+  color: #065f46;
+  background: #ecfdf5;
+}
+[data-theme="light"] .quiz-opt.quiz-correct {
+  background: #dcfce7 !important;
+  border-color: #15803d !important;
+  color: #14532d !important;
+}
+[data-theme="light"] .quiz-opt.quiz-wrong {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+[data-theme="light"] .qtype-mcq {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+[data-theme="light"] .qtype-prac {
+  background: rgba(194, 65, 12, 0.12);
+  color: #9a3412;
+  border-color: rgba(194, 65, 12, 0.35);
+}
+[data-theme="light"] .study-algo-btn.active {
+  background: rgba(2, 132, 199, 0.14) !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}

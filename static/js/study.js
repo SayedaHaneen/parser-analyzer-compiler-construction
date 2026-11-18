@@ -1,5 +1,5 @@
 /* =====================================================================
-   study.js  — Full-Page Study Mode: Notes + Quiz
+   study.js  — Full-Page Study Mode: Notes + Topic Quiz + Practice Problems
    ===================================================================== */
 'use strict';
 
@@ -13,6 +13,7 @@ const StudyModule = (() => {
       badgeClass: 'td-tag',
       subtitle: 'Each non-terminal gets its own parsing function',
       useMethod: 'recursive_descent',
+      quizTopic: 'rd',
       body: `
 <div class="note-section">
   <div class="note-section-title">What is it?</div>
@@ -61,6 +62,7 @@ const StudyModule = (() => {
       badgeClass: 'td-tag',
       subtitle: 'Table-driven predictive parser with 1 lookahead token',
       useMethod: 'll1',
+      quizTopic: 'll1',
       body: `
 <div class="note-section">
   <div class="note-section-title">What is it?</div>
@@ -111,6 +113,7 @@ while stack not empty:
       badgeClass: 'bu-tag',
       subtitle: 'Uses LEADING/TRAILING sets and precedence relations',
       useMethod: 'operator_precedence',
+      quizTopic: 'op',
       body: `
 <div class="note-section">
   <div class="note-section-title">What is it?</div>
@@ -152,6 +155,7 @@ while stack not empty:
       badgeClass: 'bu-tag',
       subtitle: 'Item sets and DFA with no lookahead',
       useMethod: 'lr0',
+      quizTopic: 'lr',
       body: `
 <div class="note-section">
   <div class="note-section-title">What is it?</div>
@@ -193,6 +197,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       badgeClass: 'bu-tag',
       subtitle: 'LR(0) + FOLLOW sets to resolve reduce conflicts',
       useMethod: 'slr1',
+      quizTopic: 'lr',
       body: `
 <div class="note-section">
   <div class="note-section-title">What is it?</div>
@@ -236,42 +241,203 @@ E → E + T ·    ← dot at end → REDUCE</pre>
     }
   };
 
-  /* ── Quiz ── */
-  const QUIZ = [
+  /* ── Topics for User-Selectable Quiz & Practice ── */
+  const TOPICS = [
+    { id: 'all',  label: 'All Topics',          icon: '🌐' },
+    { id: 'ff',   label: 'FIRST & FOLLOW',      icon: '📐' },
+    { id: 'rd',   label: 'Recursive Descent',   icon: '🔄' },
+    { id: 'll1',  label: 'LL(1) Parsing',       icon: '📋' },
+    { id: 'op',   label: 'Operator Precedence', icon: '⚖️' },
+    { id: 'lr',   label: 'LR(0) & SLR(1)',      icon: '🔶' }
+  ];
+
+  /* ── Question Bank: MCQs + Hands-On Practice Questions per Topic ── */
+  const QUESTIONS = [
+    /* ─── FIRST & FOLLOW ─── */
     {
-      q: 'Which set do you use to fill the LL(1) parsing table for A → α when α ⟹* ε?',
+      id: 'ff_mcq1', topic: 'ff', type: 'mcq',
+      q: 'Which symbol is ALWAYS placed in FOLLOW(S), where S is the grammar start symbol?',
+      opts: ['ε (epsilon)', '$ (end-of-input marker)', 'The first terminal of S', 'Every non-terminal'],
+      ans: 1,
+      vipa: 'The end-of-input marker $ can always appear immediately after a complete derivation from S.'
+    },
+    {
+      id: 'ff_mcq2', topic: 'ff', type: 'mcq',
+      q: 'In the production A → X Y Z, if ε ∈ FIRST(X), what else must be added to FIRST(A)?',
+      opts: ['FOLLOW(X)', 'FIRST(Y) \\ {ε}', 'TRAILING(Z)', 'Only $'],
+      ans: 1,
+      vipa: 'Because X can vanish (derive ε), parsing can start directly with whatever Y begins with!'
+    },
+    {
+      id: 'ff_prac1', topic: 'ff', type: 'practice',
+      q: 'Compute FIRST(E\') for the grammar below. Enter the tokens separated by commas (use "e" for epsilon).',
+      grammar: "E  -> T E'\nE' -> + T E' | e\nT  -> id",
+      placeholder: 'e.g. +, e',
+      checkType: 'set',
+      expected: ['+', 'e'],
+      hint: 'Look at the first symbol of each alternative of E\': "+ T E\'" starts with "+", and "e" is epsilon.',
+      solution: "FIRST(E') = { +, ε }\n• From E' -> + T E', '+' is a terminal, so add '+'.\n• From E' -> e, add ε (e)."
+    },
+    {
+      id: 'ff_prac2', topic: 'ff', type: 'practice',
+      q: 'Compute FOLLOW(A) for the grammar below. Enter tokens separated by commas.',
+      grammar: 'S -> A B\nA -> a | e\nB -> b',
+      placeholder: 'e.g. b',
+      checkType: 'set',
+      expected: ['b'],
+      hint: 'Find where A appears on the right-hand side: S -> A B. What can start B?',
+      solution: 'FOLLOW(A) = { b }\n• In S -> A B, B immediately follows A.\n• FIRST(B) = { b } and B is not nullable, so FOLLOW(A) = { b }.'
+    },
+
+    /* ─── RECURSIVE DESCENT ─── */
+    {
+      id: 'rd_mcq1', topic: 'rd', type: 'mcq',
+      q: 'Why does naive Recursive Descent fail on the production E → E + T | T?',
+      opts: ['It has too many terminals', 'It causes infinite left recursion', 'It requires an LR DFA', 'T is not defined'],
+      ans: 1,
+      vipa: 'parseE() immediately calls parseE() without consuming any input token — causing a stack overflow!'
+    },
+    {
+      id: 'rd_mcq2', topic: 'rd', type: 'mcq',
+      q: 'Which grammar transformation fixes common prefixes like S → if E then S | if E then S else S?',
+      opts: ['Left recursion elimination', 'Left factoring', 'Epsilon removal', 'Augmenting the grammar'],
+      ans: 1,
+      vipa: 'Left factoring extracts the common prefix (if E then S) so the parser can decide with 1 lookahead token.'
+    },
+    {
+      id: 'rd_prac1', topic: 'rd', type: 'practice',
+      q: 'Eliminate immediate left recursion from "A -> A a | b". Write the NEW rule for A\' (use "e" for epsilon).',
+      grammar: 'A -> A a | b',
+      placeholder: "e.g. A' -> a A' | e",
+      checkType: 'exact_norm',
+      acceptedAnswers: ["a'->aa'|e", "a'->e|aa'", "aa'|e", "e|aa'"],
+      hint: 'Recall the formula: A -> A α | β becomes A -> β A\' and A\' -> α A\' | e. Here α = a and β = b.',
+      solution: "A  -> b A'\nA' -> a A' | e\nEach occurrence of left-recursive α = 'a' moves to right-recursive A' -> a A' | e."
+    },
+    {
+      id: 'rd_prac2', topic: 'rd', type: 'practice',
+      q: 'Apply Left Factoring to "S -> i E t S | i E t S e S". What is the factored prefix for S (before S\')?',
+      grammar: 'S -> i E t S | i E t S e S',
+      placeholder: "e.g. S -> i E t S S'",
+      checkType: 'exact_norm',
+      acceptedAnswers: ["s->ietss'", "ietss'", "iets"],
+      hint: 'Both alternatives begin with the exact same 4 symbols: "i E t S". Factor them out followed by S\'.',
+      solution: "S  -> i E t S S'\nS' -> e S | e (epsilon)\nFactoring out 'i E t S' eliminates the common prefix."
+    },
+
+    /* ─── LL(1) PARSING ─── */
+    {
+      id: 'll1_mcq1', topic: 'll1', type: 'mcq',
+      q: 'Which set is used to place A → α into the LL(1) table when α ⟹* ε?',
       opts: ['FIRST(α)', 'FOLLOW(A)', 'LEADING(A)', 'TRAILING(A)'],
       ans: 1,
-      vipa: 'When α derives ε, add A→α to M[A,t] for every t ∈ FOLLOW(A).'
+      vipa: 'When α derives ε, add A → α to M[A, t] for every terminal t ∈ FOLLOW(A).'
     },
     {
-      q: 'An LR(0) item with the dot at the END of a production means…',
-      opts: ['Shift the next token', 'Reduce by that production', 'Start a new item set', 'Accept immediately'],
+      id: 'll1_mcq2', topic: 'll1', type: 'mcq',
+      q: 'When expanding A → X Y Z in an LL(1) stack parser, in what order are X, Y, Z pushed onto the stack?',
+      opts: ['X, then Y, then Z', 'Z, then Y, then X (reverse order)', 'Alphabetical order', 'Only X is pushed'],
       ans: 1,
-      vipa: 'A complete item (dot at end) triggers a Reduce action.'
+      vipa: 'Pushing in reverse order puts X on top of the stack so it matches the leftmost input token first!'
     },
     {
-      q: 'SLR(1) differs from LR(0) in that it restricts reductions using…',
-      opts: ['FIRST sets', 'LEADING sets', 'FOLLOW sets', 'No restriction'],
-      ans: 2,
-      vipa: 'SLR(1) reduces A→α only when the lookahead ∈ FOLLOW(A).'
+      id: 'll1_prac1', topic: 'll1', type: 'practice',
+      q: 'For the LL(1) grammar below, which production goes into table cell M[E\', +]?',
+      grammar: "E  -> T E'\nE' -> + T E' | e\nT  -> id",
+      placeholder: "e.g. E' -> + T E'",
+      checkType: 'exact_norm',
+      acceptedAnswers: ["e'->+te'", "+te'"],
+      hint: 'Check which alternative of E\' has "+" in its FIRST set.',
+      solution: "M[E', +] = E' -> + T E'\nBecause '+' ∈ FIRST(+ T E'), we place E' -> + T E' in row E', column '+'."
     },
     {
-      q: 'Which transformation is required BEFORE LL(1) if grammar has E → E + T?',
-      opts: ['Left factoring', 'Left recursion elimination', 'Right factoring', 'ε-removal'],
+      id: 'll1_prac2', topic: 'll1', type: 'practice',
+      q: 'For the same grammar above (FOLLOW(E\') = { $, ) }), which production goes into M[E\', $]?',
+      grammar: "E  -> T E'\nE' -> + T E' | e\nT  -> id",
+      placeholder: "e.g. E' -> e",
+      checkType: 'exact_norm',
+      acceptedAnswers: ["e'->e", "e'->ε", "e", "ε"],
+      hint: 'Since E\' -> e derives epsilon, place E\' -> e in every terminal in FOLLOW(E\').',
+      solution: "M[E', $] = E' -> e\nBecause ε ∈ FIRST(e) and $ ∈ FOLLOW(E'), E' -> e is placed in M[E', $]."
+    },
+
+    /* ─── OPERATOR PRECEDENCE ─── */
+    {
+      id: 'op_mcq1', topic: 'op', type: 'mcq',
+      q: 'In Operator Precedence parsing, what does the relation a ⋖ b mean?',
+      opts: ['a and b have equal precedence', 'a yields precedence to b (shift b)', 'a takes precedence over b (reduce)', 'Syntax error'],
       ans: 1,
-      vipa: 'E→E+T is left-recursive. LL parsers loop infinitely on left recursion.'
+      vipa: 'a ⋖ b means b binds more tightly than a, so the parser shifts b onto the stack.'
     },
     {
-      q: 'In Operator Precedence parsing, the relation a ⋖ b means…',
-      opts: ['a and b have equal precedence', 'a has lower precedence than b', 'a has higher precedence than b', 'a and b cannot appear adjacent'],
+      id: 'op_mcq2', topic: 'op', type: 'mcq',
+      q: 'Which of the following makes a grammar INVALID as an Operator Grammar?',
+      opts: ['Using left recursion', 'Having two adjacent non-terminals (e.g. A → B C) or ε rules', 'Using parentheses', 'Having > 3 terminals'],
       ans: 1,
-      vipa: 'a ⋖ b means "a yields precedence to b" — b\'s operator binds more tightly.'
+      vipa: 'An operator grammar forbids ε-productions and forbids two non-terminals side-by-side without a terminal between them.'
+    },
+    {
+      id: 'op_prac1', topic: 'op', type: 'practice',
+      q: 'Compute LEADING(T) for the grammar below. Enter terminals separated by commas.',
+      grammar: 'E -> E + T | T\nT -> T * F | F\nF -> ( E ) | id',
+      placeholder: 'e.g. *, (, id',
+      checkType: 'set',
+      expected: ['*', '(', 'id'],
+      hint: 'LEADING(T) includes the first terminal in T -> T * F (which is "*") plus all terminals in LEADING(F).',
+      solution: 'LEADING(T) = { *, (, id }\n• From T -> T * F: "*" is the leftmost terminal.\n• From T -> F: add LEADING(F) = { (, id }.'
+    },
+    {
+      id: 'op_prac2', topic: 'op', type: 'practice',
+      q: 'In the expression grammar above, what is the precedence relation between "+" and "*"? Enter <, =, or >.',
+      grammar: 'E -> E + T | T\nT -> T * F | F\nF -> ( E ) | id',
+      placeholder: 'Enter < or = or >',
+      checkType: 'exact_norm',
+      acceptedAnswers: ['<', '⋖'],
+      hint: 'Look at E -> E + T: "+" is immediately before T, and "*" ∈ LEADING(T). Rule: a B with b ∈ LEADING(B) gives a < b.',
+      solution: '+ ⋖ * (i.e. <)\nMultiplication has higher precedence than addition, so "+" yields precedence to "*".'
+    },
+
+    /* ─── LR(0) & SLR(1) ─── */
+    {
+      id: 'lr_mcq1', topic: 'lr', type: 'mcq',
+      q: 'An LR(0) item with the dot at the VERY END of a production (e.g. F → id ·) triggers which action?',
+      opts: ['Shift next token', 'Reduce by that production', 'Add new closure items', 'Syntax error'],
+      ans: 1,
+      vipa: 'A complete item (dot at the end) means the entire RHS handle is on top of the stack → REDUCE!'
+    },
+    {
+      id: 'lr_mcq2', topic: 'lr', type: 'mcq',
+      q: 'How does SLR(1) eliminate many Shift/Reduce conflicts that occur in LR(0)?',
+      opts: ['By building twice as many DFA states', 'By placing Reduce actions ONLY in columns of FOLLOW(A)', 'By removing left recursion first', 'By ignoring shift actions'],
+      ans: 1,
+      vipa: 'LR(0) reduces on ALL terminals; SLR(1) restricts Reduce A → α to lookahead tokens in FOLLOW(A).'
+    },
+    {
+      id: 'lr_prac1', topic: 'lr', type: 'practice',
+      q: 'State I0 has item "E\' -> . E" and "E -> . E + T". Write the kernel items of GOTO(I0, E) (separated by comma or semicolon).',
+      grammar: "E' -> E\nE  -> E + T | T",
+      placeholder: "e.g. E' -> E ., E -> E . + T",
+      checkType: 'contains_all',
+      requiredParts: ["e'->e.", "e->e.+t"],
+      hint: 'Move the dot "." one position to the right past E in every item that has ". E".',
+      solution: "GOTO(I0, E) kernel items:\n• E' -> E .\n• E  -> E . + T\nMoving the dot past E shifts it to the end of E' -> E and before '+' in E -> E + T."
+    },
+    {
+      id: 'lr_prac2', topic: 'lr', type: 'practice',
+      q: 'Suppose an LR state contains BOTH "E -> T ." and "T -> T . * F". What kind of LR(0) conflict is this? (e.g. Shift/Reduce or Reduce/Reduce)',
+      grammar: 'State I2:\n  E -> T .\n  T -> T . * F',
+      placeholder: 'e.g. Shift/Reduce',
+      checkType: 'exact_norm',
+      acceptedAnswers: ['shift/reduce', 'shift-reduce', 'shiftreduce', 's/r', 'sr', 'shift/reduceconflict'],
+      hint: 'One item has the dot at the end (Reduce) and the other has the dot before terminal "*" (Shift).',
+      solution: 'Shift/Reduce Conflict!\n• E -> T . wants to REDUCE, while T -> T . * F wants to SHIFT "*".\n• SLR(1) resolves it because "*" ∉ FOLLOW(E) = { $, +, ) }!'
     }
   ];
 
   let activeNote = 'rd';
-  let quizAnswers = {};
+  let activeTopic = 'all';
+  let activeMode = 'all'; // 'all' | 'mcq' | 'practice'
+  let results = {}; // { qId: true | false }
   let inQuiz = false;
 
   /* ── Init (called each time study page opens) ── */
@@ -279,14 +445,16 @@ E → E + T ·    ← dot at end → REDUCE</pre>
     wireAlgoButtons();
     wireQuizButton();
     wireCloseButton();
+    wireQuizFilters();
     if (!inQuiz) showNote(activeNote);
+    else showQuiz(activeTopic);
   }
 
   function wireAlgoButtons() {
     document.querySelectorAll('.study-algo-btn[data-note]').forEach(btn => {
       btn.onclick = () => {
         const note = btn.dataset.note;
-        if (note === '__quiz__') return; // handled separately
+        if (note === '__quiz__') return;
         document.querySelectorAll('.study-algo-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         showNote(note);
@@ -300,7 +468,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       qBtn.onclick = () => {
         document.querySelectorAll('.study-algo-btn').forEach(b => b.classList.remove('active'));
         qBtn.classList.add('active');
-        showQuiz();
+        showQuiz(activeTopic);
       };
     }
   }
@@ -308,6 +476,36 @@ E → E + T ·    ← dot at end → REDUCE</pre>
   function wireCloseButton() {
     const closeBtn = document.getElementById('studyClose');
     if (closeBtn) closeBtn.onclick = () => closeStudy();
+  }
+
+  function wireQuizFilters() {
+    const topicBox = document.getElementById('quizTopicPills');
+    if (topicBox) {
+      topicBox.innerHTML = TOPICS.map(t =>
+        `<button class="qtopic-pill ${t.id === activeTopic ? 'active' : ''}" data-topic="${t.id}">
+          <span>${t.icon}</span><span>${t.label}</span>
+        </button>`
+      ).join('');
+      topicBox.querySelectorAll('.qtopic-pill').forEach(btn => {
+        btn.onclick = () => {
+          activeTopic = btn.dataset.topic;
+          topicBox.querySelectorAll('.qtopic-pill').forEach(b => b.classList.toggle('active', b === btn));
+          renderQuiz();
+        };
+      });
+    }
+
+    const modeBox = document.getElementById('quizModePills');
+    if (modeBox) {
+      modeBox.querySelectorAll('.qmode-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === activeMode);
+        btn.onclick = () => {
+          activeMode = btn.dataset.mode;
+          modeBox.querySelectorAll('.qmode-pill').forEach(b => b.classList.toggle('active', b === btn));
+          renderQuiz();
+        };
+      });
+    }
   }
 
   function showNote(key) {
@@ -338,80 +536,237 @@ E → E + T ·    ← dot at end → REDUCE</pre>
         document.getElementById('workspaceSection').scrollIntoView({ behavior: 'smooth' });
       };
     }
+
+    const pracBtn = document.getElementById('practiceThisTopicBtn');
+    if (pracBtn) {
+      pracBtn.onclick = () => {
+        document.querySelectorAll('.study-algo-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('startQuizBtn')?.classList.add('active');
+        showQuiz(note.quizTopic || 'all');
+      };
+    }
   }
 
-  function showQuiz() {
+  function showQuiz(topicId = null) {
     inQuiz = true;
+    if (topicId) activeTopic = topicId;
     document.getElementById('studyNotesView').style.display = 'none';
     document.getElementById('studyQuizView').style.display  = 'block';
+    wireQuizFilters();
     renderQuiz();
+  }
+
+  function getFilteredQuestions() {
+    return QUESTIONS.filter(q => {
+      const topicOk = activeTopic === 'all' || q.topic === activeTopic;
+      const modeOk  = activeMode === 'all' || q.type === activeMode;
+      return topicOk && modeOk;
+    });
+  }
+
+  function normStr(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/→/g, '->')
+      .replace(/·/g, '.')
+      .replace(/ε/g, 'e')
+      .replace(/epsilon/g, 'e')
+      .replace(/[′’`]/g, "'")
+      .replace(/\s+/g, '');
+  }
+
+  function checkPracticeAnswer(q, rawInput) {
+    const cleaned = String(rawInput || '').trim();
+    if (!cleaned) return false;
+
+    if (q.checkType === 'set') {
+      const stripped = cleaned.replace(/[{}()\[\]]/g, '');
+      const userToks = stripped
+        .split(/[\s,;]+/)
+        .map(t => normStr(t))
+        .filter(Boolean);
+      const userSet = new Set(userToks);
+      const expSet  = new Set(q.expected.map(t => normStr(t)));
+      if (userSet.size !== expSet.size) return false;
+      for (const item of expSet) {
+        if (!userSet.has(item)) return false;
+      }
+      return true;
+    }
+
+    if (q.checkType === 'exact_norm') {
+      const u = normStr(cleaned);
+      return q.acceptedAnswers.some(ans => normStr(ans) === u);
+    }
+
+    if (q.checkType === 'contains_all') {
+      const u = normStr(cleaned);
+      return q.requiredParts.every(part => u.includes(normStr(part)));
+    }
+
+    return false;
+  }
+
+  function topicLabel(topicId) {
+    return (TOPICS.find(t => t.id === topicId) || {}).label || topicId;
   }
 
   function renderQuiz() {
     const container = document.getElementById('quizContainer');
     if (!container) return;
-    quizAnswers = {};
+    results = {};
 
-    let html = '';
-    QUIZ.forEach((q, qi) => {
-      html += `<div class="quiz-card" id="qcard${qi}">
-        <div class="quiz-num">Question ${qi + 1} <span>of ${QUIZ.length}</span></div>
-        <div class="quiz-question">${q.q}</div>
-        <div class="quiz-options">
-          ${q.opts.map((opt, oi) => `
-            <button class="quiz-opt" data-qi="${qi}" data-oi="${oi}">
-              <span class="quiz-opt-letter">${'ABCD'[oi]}</span>
-              <span>${opt}</span>
-            </button>`).join('')}
-        </div>
-        <div class="quiz-feedback" id="qfb${qi}" style="display:none"></div>
-        <div class="quiz-vipa" id="qvipa${qi}" style="display:none">💡 ${q.vipa}</div>
-      </div>`;
+    const list = getFilteredQuestions();
+    if (!list.length) {
+      container.innerHTML = '<div class="viz-empty">No questions match this filter.</div>';
+      return;
+    }
+
+    let html = `<div class="quiz-summary-strip">
+      <span>Showing <strong>${list.length}</strong> questions (${list.filter(x => x.type === 'mcq').length} MCQs · ${list.filter(x => x.type === 'practice').length} Practice)</span>
+      <span id="quizLiveProgress">Answered: 0 / ${list.length}</span>
+    </div>`;
+
+    list.forEach((q, qi) => {
+      const typeTag = q.type === 'mcq'
+        ? '<span class="qtype-badge qtype-mcq">MCQ</span>'
+        : '<span class="qtype-badge qtype-prac">✍️ Practice Problem</span>';
+
+      if (q.type === 'mcq') {
+        html += `<div class="quiz-card" id="qcard_${q.id}">
+          <div class="quiz-card-top">
+            <div class="quiz-num">Question ${qi + 1} <span>of ${list.length} · ${topicLabel(q.topic)}</span></div>
+            ${typeTag}
+          </div>
+          <div class="quiz-question">${q.q}</div>
+          <div class="quiz-options">
+            ${q.opts.map((opt, oi) => `
+              <button class="quiz-opt" data-qid="${q.id}" data-oi="${oi}">
+                <span class="quiz-opt-letter">${'ABCD'[oi]}</span>
+                <span>${opt}</span>
+              </button>`).join('')}
+          </div>
+          <div class="quiz-feedback" id="qfb_${q.id}" style="display:none"></div>
+          <div class="quiz-vipa" id="qvipa_${q.id}" style="display:none">💡 ${q.vipa}</div>
+        </div>`;
+      } else {
+        html += `<div class="quiz-card practice-card" id="qcard_${q.id}">
+          <div class="quiz-card-top">
+            <div class="quiz-num">Question ${qi + 1} <span>of ${list.length} · ${topicLabel(q.topic)}</span></div>
+            ${typeTag}
+          </div>
+          <div class="quiz-question">${q.q}</div>
+          ${q.grammar ? `<pre class="practice-grammar">${q.grammar}</pre>` : ''}
+          <div class="practice-input-row">
+            <input type="text" class="practice-input mono" id="pinput_${q.id}" placeholder="${q.placeholder || 'Type your answer...'}" autocomplete="off"/>
+            <button class="practice-check-btn" data-check-qid="${q.id}">✓ Check Answer</button>
+          </div>
+          <div class="practice-helper-row">
+            <button class="practice-aux-btn" data-hint-qid="${q.id}">💡 Show Hint</button>
+            <button class="practice-aux-btn" data-sol-qid="${q.id}">📖 Reveal Solution</button>
+          </div>
+          <div class="practice-hint-box" id="phint_${q.id}" style="display:none">💡 <strong>Hint:</strong> ${q.hint}</div>
+          <div class="quiz-feedback" id="qfb_${q.id}" style="display:none"></div>
+          <pre class="practice-solution-box" id="psol_${q.id}" style="display:none">${q.solution}</pre>
+        </div>`;
+      }
     });
+
     html += '<div class="quiz-score-box" id="quizScore" style="display:none"></div>';
     container.innerHTML = html;
 
+    // Wire MCQ clicks
     container.querySelectorAll('.quiz-opt').forEach(btn => {
       btn.addEventListener('click', () => {
-        const qi = Number(btn.dataset.qi);
+        const qid = btn.dataset.qid;
         const oi = Number(btn.dataset.oi);
-        if (quizAnswers[qi] !== undefined) return;
-        quizAnswers[qi] = oi;
-
-        const q = QUIZ[qi];
+        if (results[qid] !== undefined) return;
+        const q = list.find(x => x.id === qid);
         const correct = oi === q.ans;
-        const card = document.getElementById(`qcard${qi}`);
+        results[qid] = correct;
+
+        const card = document.getElementById(`qcard_${qid}`);
         card.querySelectorAll('.quiz-opt').forEach((b, i) => {
           b.disabled = true;
           if (i === q.ans) b.classList.add('quiz-correct');
           if (i === oi && !correct) b.classList.add('quiz-wrong');
         });
 
-        const fb = document.getElementById(`qfb${qi}`);
+        const fb = document.getElementById(`qfb_${qid}`);
         fb.style.display = 'block';
         fb.className = 'quiz-feedback ' + (correct ? 'fb-correct' : 'fb-wrong');
-        fb.innerHTML  = correct ? '✓ Correct!' : '✗ Incorrect.';
-        document.getElementById(`qvipa${qi}`).style.display = 'block';
+        fb.innerHTML = correct ? '✓ Correct!' : '✗ Incorrect — see the highlighted answer above.';
+        document.getElementById(`qvipa_${qid}`).style.display = 'block';
 
-        if (Object.keys(quizAnswers).length === QUIZ.length) showScore();
+        updateProgress(list);
+      });
+    });
+
+    // Wire Practice Check buttons + Enter key
+    container.querySelectorAll('[data-check-qid]').forEach(btn => {
+      const qid = btn.dataset.checkQid;
+      const inputEl = document.getElementById(`pinput_${qid}`);
+      const runCheck = () => {
+        const q = list.find(x => x.id === qid);
+        const ok = checkPracticeAnswer(q, inputEl.value);
+        results[qid] = ok;
+        const fb = document.getElementById(`qfb_${qid}`);
+        fb.style.display = 'block';
+        fb.className = 'quiz-feedback ' + (ok ? 'fb-correct' : 'fb-wrong');
+        fb.innerHTML = ok
+          ? '✓ Excellent! Your answer is correct.'
+          : '✗ Not quite — check the hint or try again, or click "Reveal Solution".';
+        if (ok) {
+          document.getElementById(`psol_${qid}`).style.display = 'block';
+        }
+        updateProgress(list);
+      };
+      btn.addEventListener('click', runCheck);
+      inputEl?.addEventListener('keydown', e => { if (e.key === 'Enter') runCheck(); });
+    });
+
+    // Wire Hint & Reveal Solution buttons
+    container.querySelectorAll('[data-hint-qid]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const box = document.getElementById(`phint_${btn.dataset.hintQid}`);
+        if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      });
+    });
+    container.querySelectorAll('[data-sol-qid]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qid = btn.dataset.solQid;
+        const box = document.getElementById(`psol_${qid}`);
+        if (box) box.style.display = 'block';
+        if (results[qid] === undefined) {
+          results[qid] = false;
+          updateProgress(list);
+        }
       });
     });
   }
 
-  function showScore() {
-    const correct = QUIZ.filter((q, i) => quizAnswers[i] === q.ans).length;
-    const pct = Math.round((correct / QUIZ.length) * 100);
+  function updateProgress(list) {
+    const answered = Object.keys(results).length;
+    const progEl = document.getElementById('quizLiveProgress');
+    if (progEl) progEl.textContent = `Answered: ${answered} / ${list.length}`;
+    if (answered === list.length) showScore(list);
+  }
+
+  function showScore(list) {
+    const correct = list.filter(q => results[q.id] === true).length;
+    const pct = Math.round((correct / Math.max(list.length, 1)) * 100);
     const scoreEl = document.getElementById('quizScore');
     scoreEl.style.display = 'block';
     scoreEl.innerHTML = `
       <div class="score-ring">
         <div class="score-ring-inner">
           <div class="score-pct">${pct}%</div>
-          <div class="score-fraction">${correct}/${QUIZ.length}</div>
+          <div class="score-fraction">${correct}/${list.length}</div>
         </div>
       </div>
-      <div class="score-label">${pct >= 80 ? '🎉 Excellent!' : pct >= 60 ? '👍 Good job!' : '📖 Keep studying!'}</div>
-      <button class="retake-btn" onclick="StudyModule.retakeQuiz()">↺ Retake Quiz</button>`;
+      <div class="score-label">${pct >= 80 ? '🎉 Excellent mastery!' : pct >= 60 ? '👍 Good progress!' : '📖 Review the notes & try again!'}</div>
+      <button class="retake-btn" onclick="StudyModule.retakeQuiz()">↺ Retake This Set</button>`;
+    scoreEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function retakeQuiz() { renderQuiz(); }

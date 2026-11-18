@@ -199,13 +199,20 @@
             <div class="tab-section">
               <div class="section-title">Step-by-Step Trace</div>
               <div class="player-bar">
-                <button class="player-btn" id="traceFirst">⏮</button>
-                <button class="player-btn" id="tracePrev">◀</button>
+                <button class="player-btn" id="traceFirst" title="First step">⏮</button>
+                <button class="player-btn" id="tracePrev" title="Previous step">◀</button>
                 <span class="player-pos" id="tracePos">0 / 0</span>
-                <button class="player-btn" id="traceNext">▶</button>
-                <button class="player-btn" id="traceLast">⏭</button>
+                <button class="player-btn" id="traceNext" title="Next step">▶</button>
+                <button class="player-btn" id="traceLast" title="Last step">⏭</button>
                 <button class="player-btn" id="tracePlay">▶️ Play</button>
                 <button class="player-btn" id="traceReset">↺ Reset</button>
+                <div class="speed-control" title="Visualizer animation speed">
+                  <span class="speed-label">⚡ Speed:</span>
+                  <button class="speed-btn" data-speed="0.5">0.5×</button>
+                  <button class="speed-btn active" data-speed="1">1×</button>
+                  <button class="speed-btn" data-speed="1.5">1.5×</button>
+                  <button class="speed-btn" data-speed="2">2×</button>
+                </div>
                 <button class="player-btn" id="traceDownload">⬇️ CSV</button>
               </div>
               <div id="traceTable" class="trace-table-wrap"></div>
@@ -218,6 +225,13 @@
               <div class="section-title">
                 <span>Parse Tree (Live Construction)</span>
                 <div class="view-toggle">
+                  <div class="speed-control speed-compact" title="Tree build speed">
+                    <span class="speed-label">⚡</span>
+                    <button class="speed-btn" data-speed="0.5">0.5×</button>
+                    <button class="speed-btn active" data-speed="1">1×</button>
+                    <button class="speed-btn" data-speed="1.5">1.5×</button>
+                    <button class="speed-btn" data-speed="2">2×</button>
+                  </div>
                   <button class="vtgl-btn" id="treeReplayBtn">↺ Replay Build</button>
                   <button class="vtgl-btn active" id="tree3dBtn">3D</button>
                   <button class="vtgl-btn" id="tree2dBtn">2D</button>
@@ -237,6 +251,13 @@
               <div class="section-title">
                 <span>LR State Diagram (Live Construction)</span>
                 <div class="view-toggle">
+                  <div class="speed-control speed-compact" title="DFA build speed">
+                    <span class="speed-label">⚡</span>
+                    <button class="speed-btn" data-speed="0.5">0.5×</button>
+                    <button class="speed-btn active" data-speed="1">1×</button>
+                    <button class="speed-btn" data-speed="1.5">1.5×</button>
+                    <button class="speed-btn" data-speed="2">2×</button>
+                  </div>
                   <button class="vtgl-btn" id="dfaReplayBtn">↺ Replay Build</button>
                   <button class="vtgl-btn active" id="dfa3dBtn">3D</button>
                   <button class="vtgl-btn" id="dfa2dBtn">2D</button>
@@ -320,10 +341,10 @@
           <span class="algo-tag bu-tag">Bottom-Up</span>
         </button>
 
-        <div class="study-sidebar-title" style="margin-top:2rem">Test Yourself</div>
+        <div class="study-sidebar-title" style="margin-top:2rem">Quiz &amp; Practice</div>
         <button class="study-algo-btn" id="startQuizBtn" data-note="__quiz__">
           <span class="algo-icon">🧠</span>
-          <span class="algo-label">Take Quiz</span>
+          <span class="algo-label">Quiz &amp; Practice</span>
         </button>
       </aside>
 
@@ -339,14 +360,31 @@
             <div class="note-algo-subtitle" id="noteAlgoSubtitle"></div>
           </div>
           <div class="note-body-content" id="noteContent"></div>
-          <button class="use-method-btn" id="useMethodBtn">Use this method →</button>
+          <div class="note-footer-actions">
+            <button class="use-method-btn" id="useMethodBtn">Use this method →</button>
+            <button class="practice-topic-btn" id="practiceThisTopicBtn">🧠 Quiz &amp; Practice this topic</button>
+          </div>
         </div>
 
-        <!-- Quiz view -->
+        <!-- Quiz & Practice view -->
         <div id="studyQuizView" style="display:none">
           <div class="quiz-header">
-            <div class="quiz-title">📝 Parser Knowledge Quiz</div>
-            <div class="quiz-subtitle">5 questions · Instant feedback · Viva tips</div>
+            <div class="quiz-title">🧠 Topic Quiz &amp; Hands-On Practice</div>
+            <div class="quiz-subtitle">Choose any topic below · Includes both Multiple-Choice Questions &amp; Interactive Grammar Practice Problems</div>
+          </div>
+          <div class="quiz-controls-bar">
+            <div class="quiz-topic-group">
+              <div class="quiz-ctrl-label">Choose Topic:</div>
+              <div class="quiz-topic-pills" id="quizTopicPills"></div>
+            </div>
+            <div class="quiz-mode-group">
+              <div class="quiz-ctrl-label">Question Type:</div>
+              <div class="quiz-mode-pills" id="quizModePills">
+                <button class="qmode-pill active" data-mode="all">All (MCQ + Practice)</button>
+                <button class="qmode-pill" data-mode="mcq">MCQs Only</button>
+                <button class="qmode-pill" data-mode="practice">Practice Problems Only</button>
+              </div>
+            </div>
           </div>
           <div id="quizContainer"></div>
         </div>
