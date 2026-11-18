@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Parser Analyzer — Interactive Parsing Visualization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fira+Code:wght@400;500;600&display=swap"/>
+<link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="page-content" id="pageMain">
+
+  <!-- ══ TOP NAV ══ -->
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <div class="nav-logo">⟨/⟩</div>
+      <span class="nav-title">Parser Analyzer</span>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-btn" id="btnVoice">🔊 Voice</button>
+      <button class="nav-btn" id="btnShare">🔗 Share</button>
+      <button class="nav-btn nav-btn-study" id="btnStudy">📚 Study</button>
+      <button class="nav-btn" id="btnTheme">☀️ Light</button>
+    </div>
+  </nav>
+
+  <!-- ══ HERO ══ -->
+  <section class="hero-section" id="heroSection">
+    <div class="method-badges-ring">
+      <div class="method-badge-float mbf-cyan"  style="--i:0">Recursive Descent</div>
+      <div class="method-badge-float mbf-cyan"  style="--i:1">LL(1)</div>
+      <div class="method-badge-float mbf-amber" style="--i:2">Operator Prec.</div>
+      <div class="method-badge-float mbf-amber" style="--i:3">LR(0)</div>
+      <div class="method-badge-float mbf-amber" style="--i:4">SLR(1)</div>
+    </div>
+    <div class="hero3d-wrap">
+      <div id="hero3DContainer"></div>
+      <div class="hero-hint">Click a node to explore · Drag to rotate · Scroll to zoom</div>
+    </div>
+    <div class="hero-text">
+      <div class="hero-eyebrow">Compiler Design · Educational Tool</div>
+      <h1 class="hero-title">
+        <span class="word-parser">Parser</span>
+        <span class="word-analyzer">Analyzer</span>
+      </h1>
+      <p class="hero-desc">
+        Visualize every parsing algorithm — step by step, in real-time 3D.<br/>
+        From FIRST/FOLLOW sets to LR state machines, understand how compilers think.
+      </p>
+      <div class="hero-cta">
+        <button class="cta-btn cta-primary" onclick="document.getElementById('workspaceSection').scrollIntoView({behavior:'smooth'})">Start Parsing ↓</button>
+        <button class="cta-btn cta-secondary" id="heroStudyBtn">📚 Study Guide</button>
+      </div>
+      <div class="hero-credit">Made by the Compiler Design Team · CS Dept</div>
+    </div>
+    <div class="scroll-hint">↓ scroll to analyze</div>
+  </section>
+
+  <!-- ══ WORKSPACE ══ -->
+  <main class="workspace-section" id="workspaceSection">
+
+    <!-- LEFT: Control Panel -->
+    <aside class="ctrl-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-icon">📝</span>
+          <span class="panel-title">Grammar</span>
+          <select id="presetSelect" class="preset-select"><option value="">— Presets —</option></select>
+        </div>
+        <div class="panel-body">
+          <textarea id="grammarInput" class="mono-input" rows="8"
+            placeholder="E -> E + T | T&#10;T -> T * F | F&#10;F -> ( E ) | id&#10;&#10;Use 'e' for epsilon&#10;One rule per line"></textarea>
+          <div class="input-hint">Use lowercase <code>e</code> for ε · <code>|</code> for alternatives</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-icon">📥</span>
+          <span class="panel-title">Input String</span>
+        </div>
+        <div class="panel-body">
+          <input type="text" id="inputString" class="mono-input" placeholder="id + id * id" value="id + id * id"/>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-icon">⚙️</span>
+          <span class="panel-title">Parsing Method</span>
+        </div>
+        <div class="panel-body">
+          <div class="method-group-label td-label">▲ Top-Down</div>
+          <div class="method-grid">
+            <label class="method-option">
+              <input type="radio" name="method" value="recursive_descent"/>
+              <div class="method-box td-box"><div class="mb-icon">🔄</div><div class="mb-name">Recursive Descent</div><div class="mb-desc">LL, backtracking</div></div>
+            </label>
+            <label class="method-option">
+              <input type="radio" name="method" value="ll1" checked/>
+              <div class="method-box td-box"><div class="mb-icon">📋</div><div class="mb-name">LL(1)</div><div class="mb-desc">Table-driven</div></div>
+            </label>
+          </div>
+          <div class="method-group-label bu-label">▼ Bottom-Up</div>
+          <div class="method-grid">
+            <label class="method-option">
+              <input type="radio" name="method" value="operator_precedence"/>
+              <div class="method-box bu-box"><div class="mb-icon">⚖️</div><div class="mb-name">Op. Prec.</div><div class="mb-desc">Precedence relations</div></div>
+            </label>
+            <label class="method-option">
+              <input type="radio" name="method" value="lr0"/>
+              <div class="method-box bu-box"><div class="mb-icon">🔵</div><div class="mb-name">LR(0)</div><div class="mb-desc">Item sets, DFA</div></div>
+            </label>
+            <label class="method-option">
+              <input type="radio" name="method" value="slr1"/>
+              <div class="method-box bu-box"><div class="mb-icon">🔶</div><div class="mb-name">SLR(1)</div><div class="mb-desc">SLR action table</div></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn">
+        <span class="analyze-icon">⚡</span><span>Analyze Grammar</span>
+      </button>
+
+      <div class="panel" id="compatPanel" style="display:none">
+        <div class="panel-header">
+          <span class="panel-icon">📊</span><span class="panel-title">Parser Compatibility</span>
+        </div>
+        <div class="panel-body"><div class="compat-grid" id="compatGrid"></div></div>
+      </div>
+
+      <div id="statusBox" class="status-box" style="display:none"></div>
+    </aside>
+
+    <!-- RIGHT: Results -->
+    <section class="results-panel">
+      <div class="results-welcome" id="resultsWelcome">
+        <div class="welcome-3d" id="welcome3d"></div>
+        <div class="welcome-text">
+          <div class="welcome-title">Ready to Parse</div>
+          <div class="welcome-sub">Enter a grammar and click <strong>Analyze Grammar</strong> to see live visualizations</div>
+        </div>
+      </div>
+
+      <div class="results-tabs" id="resultsTabs" style="display:none">
+        <div class="tabs-nav">
+          <button class="tab-btn active" data-tab="grammar">🔤 Grammar</button>
+          <button class="tab-btn" data-tab="sets">📐 Sets</button>
+          <button class="tab-btn" data-tab="tables">📋 Tables</button>
+          <button class="tab-btn" data-tab="trace">▶️ Trace</button>
+          <button class="tab-btn" data-tab="tree">🌳 Tree</button>
+          <button class="tab-btn" data-tab="dfa">🗺️ DFA</button>
+          <button class="tab-btn" data-tab="report">📄 Report</button>
+        </div>
+
+        <div class="tabs-content">
+
+          <!-- GRAMMAR -->
+          <div class="tab-pane active" data-tab="grammar">
+            <div class="live-parse-canvas"><canvas id="animGrammar"></canvas></div>
+            <div class="tab-section">
+              <div class="section-title">Grammar Check &amp; Transformations</div>
+              <div id="grammarCheckOut"></div>
+            </div>
+          </div>
+
+          <!-- SETS -->
+          <div class="tab-pane" data-tab="sets">
+            <div class="live-parse-canvas"><canvas id="animSets"></canvas></div>
+            <div class="tab-section">
+              <div class="section-title">FIRST &amp; FOLLOW Sets</div>
+              <div id="setsOut"></div>
+            </div>
+          </div>
+
+          <!-- TABLES -->
+          <div class="tab-pane" data-tab="tables">
+            <div class="live-parse-canvas"><canvas id="animTables"></canvas></div>
+            <div class="tab-section">
+              <div class="section-title">Parsing Tables</div>
+              <div id="tablesOut"></div>
+            </div>
+          </div>
+
+          <!-- TRACE -->
+          <div class="tab-pane" data-tab="trace">
+            <!-- BIG live stack visualizer (actual grammar data) -->
+            <div class="stack-viz-container">
+              <div class="stack-viz-panel">
+                <div class="stack-viz-label">STACK</div>
+                <div class="stack-viz-stage" id="stackVizStage"></div>
+              </div>
+              <div class="stack-action-panel" id="stackActionPanel">
+                <div class="sa-label">ACTION</div>
+                <div class="sa-text" id="saText">—</div>
+              </div>
+              <div class="stack-viz-panel">
+                <div class="stack-viz-label">INPUT</div>
+                <div class="input-token-row" id="inputTokenRow"></div>
+              </div>
+            </div>
+            <div class="tab-section">
+              <div class="section-title">Step-by-Step Trace</div>
+              <div class="player-bar">
+                <button class="player-btn" id="traceFirst">⏮</button>
+                <button class="player-btn" id="tracePrev">◀</button>
+                <span class="player-pos" id="tracePos">0 / 0</span>
+                <button class="player-btn" id="traceNext">▶</button>
+                <button class="player-btn" id="traceLast">⏭</button>
+                <button class="player-btn" id="tracePlay">▶️ Play</button>
+                <button class="player-btn" id="traceReset">↺ Reset</button>
+                <button class="player-btn" id="traceDownload">⬇️ CSV</button>
+              </div>
+              <div id="traceTable" class="trace-table-wrap"></div>
+            </div>
+          </div>
+
+          <!-- TREE -->
+          <div class="tab-pane" data-tab="tree">
+            <div class="tab-section">
+              <div class="section-title">
+                Parse Tree (Building Animation)
+                <div class="view-toggle">
+                  <button class="vtgl-btn active" id="tree3dBtn">3D</button>
+                  <button class="vtgl-btn" id="tree2dBtn">2D</button>
+                </div>
+              </div>
+              <div id="treeViz3d" class="viz-canvas-box"></div>
+              <div id="treeViz2d" class="viz-2d-fallback" style="display:none"></div>
+            </div>
+          </div>
+
+          <!-- DFA -->
+          <div class="tab-pane" data-tab="dfa">
+            <div class="tab-section">
+              <div class="section-title">
+                LR State Diagram (Animated Construction)
+                <div class="view-toggle">
+                  <button class="vtgl-btn active" id="dfa3dBtn">3D</button>
+                  <button class="vtgl-btn" id="dfa2dBtn">2D</button>
+                </div>
+              </div>
+              <div id="dfaViz3d" class="viz-canvas-box"></div>
+              <div id="dfaViz2d" class="viz-2d-fallback" style="display:none"></div>
+            </div>
+          </div>
+
+          <!-- REPORT -->
+          <div class="tab-pane" data-tab="report">
+            <div class="tab-section">
+              <div class="section-title">Analysis Report</div>
+              <div id="reportOut"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+</div><!-- /pageMain -->
+
+<!-- ══ INSPECTOR CARD ══ -->
+<div class="inspector-card" id="inspectorCard" style="display:none">
+  <button class="inspector-close" id="inspectorClose">✕</button>
+  <div class="inspector-title" id="inspectorTitle"></div>
+  <div class="inspector-body" id="inspectorBody"></div>
+  <button class="inspector-cta" id="inspectorUse">Analyze with this method →</button>
+</div>
+
+<!-- ══ STUDY PAGE (full page overlay) ══ -->
+<div class="study-page" id="studyPage" style="display:none">
+  <canvas id="studyBgCanvas"></canvas>
+  <div class="study-page-content">
+
+    <div class="study-topbar">
+      <div class="study-brand">📚 Study Mode</div>
+      <button class="study-close-btn" id="studyClose">← Back to Analyzer</button>
+    </div>
+
+    <div class="study-layout">
+
+      <!-- Left sidebar: algorithm picker -->
+      <aside class="study-sidebar">
+        <div class="study-sidebar-title">Algorithms</div>
+        <button class="study-algo-btn active" data-note="rd">
+          <span class="algo-icon">🔄</span>
+          <span class="algo-label">Recursive Descent</span>
+          <span class="algo-tag td-tag">Top-Down</span>
+        </button>
+        <button class="study-algo-btn" data-note="ll1">
+          <span class="algo-icon">📋</span>
+          <span class="algo-label">LL(1)</span>
+          <span class="algo-tag td-tag">Top-Down</span>
+        </button>
+        <button class="study-algo-btn" data-note="op">
+          <span class="algo-icon">⚖️</span>
+          <span class="algo-label">Op. Precedence</span>
+          <span class="algo-tag bu-tag">Bottom-Up</span>
+        </button>
+        <button class="study-algo-btn" data-note="lr0">
+          <span class="algo-icon">🔵</span>
+          <span class="algo-label">LR(0)</span>
+          <span class="algo-tag bu-tag">Bottom-Up</span>
+        </button>
+        <button class="study-algo-btn" data-note="slr1">
+          <span class="algo-icon">🔶</span>
+          <span class="algo-label">SLR(1)</span>
+          <span class="algo-tag bu-tag">Bottom-Up</span>
+        </button>
+
+        <div class="study-sidebar-title" style="margin-top:2rem">Test Yourself</div>
+        <button class="study-algo-btn" id="startQuizBtn" data-note="__quiz__">
+          <span class="algo-icon">🧠</span>
+          <span class="algo-label">Take Quiz</span>
+        </button>
+      </aside>
+
+      <!-- Main content -->
+      <div class="study-main">
+        <!-- Notes view -->
+        <div id="studyNotesView">
+          <div class="note-header">
+            <div class="note-title-row">
+              <div class="note-algo-title" id="noteAlgoTitle">Recursive Descent</div>
+              <div class="note-algo-badge td-tag" id="noteAlgoBadge">Top-Down</div>
+            </div>
+            <div class="note-algo-subtitle" id="noteAlgoSubtitle"></div>
+          </div>
+          <div class="note-body-content" id="noteContent"></div>
+          <button class="use-method-btn" id="useMethodBtn">Use this method →</button>
+        </div>
+
+        <!-- Quiz view -->
+        <div id="studyQuizView" style="display:none">
+          <div class="quiz-header">
+            <div class="quiz-title">📝 Parser Knowledge Quiz</div>
+            <div class="quiz-subtitle">5 questions · Instant feedback · Viva tips</div>
+          </div>
+          <div id="quizContainer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/static/js/three_visualizer.js"></script>
+<script src="/static/js/study.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
