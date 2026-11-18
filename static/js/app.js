@@ -25,6 +25,7 @@ window.ANIM_SPEED = 1;
 
 /* ─── Boot ─── */
 document.addEventListener('DOMContentLoaded', () => {
+  VoiceSystem.init();
   State.bgScene      = new BackgroundScene('bgCanvas');
   State.heroScene    = new HeroConstellation('hero3DContainer');
   State.welcomeScene = new WelcomeScene('welcome3d');
@@ -135,12 +136,22 @@ function wireUI() {
     });
   });
 
-  /* Voice */
-  document.getElementById('btnVoice').addEventListener('click', () => {
-    State.voiceOn = !State.voiceOn;
-    document.getElementById('btnVoice').textContent = State.voiceOn ? '🔇 Mute' : '🔊 Voice';
-    if (!State.voiceOn) window.speechSynthesis && speechSynthesis.cancel();
-  });
+  /* Voice narration toggle */
+  const voiceBtn = document.getElementById('btnVoice');
+  if (voiceBtn) {
+    voiceBtn.addEventListener('click', () => {
+      State.voiceOn = !State.voiceOn;
+      if (State.voiceOn) {
+        voiceBtn.classList.add('nav-btn-active');
+        voiceBtn.textContent = '🔊 Voice: ON';
+        VoiceSystem.speak('Voice narration activated.');
+      } else {
+        voiceBtn.classList.remove('nav-btn-active');
+        voiceBtn.textContent = '🔇 Voice: OFF';
+        VoiceSystem.stop();
+      }
+    });
+  }
 
   /* Share */
   document.getElementById('btnShare').addEventListener('click', () => {
@@ -245,12 +256,6 @@ async function runAnalysis() {
     const capTab    = activeTab.charAt(0).toUpperCase() + activeTab.slice(1);
     setTimeout(() => State.liveAnim.start(capTab, buildAnimData(activeTab)), 100);
 
-    if (State.voiceOn) {
-      const accepted = data.simulation?.accepted;
-      const verdict  = accepted === true ? 'Input accepted.' : accepted === false ? 'Input rejected.' : '';
-      speak(`Analysis complete. ${verdict}`);
-    }
-
   } catch (e) {
     showStatus('Network error: ' + e.message, 'err');
     btn.classList.remove('loading');
@@ -282,6 +287,7 @@ function buildAnimData(tab) {
    RENDER ALL
    ───────────────────────────────────────────────────────────────────── */
 function renderAll(data) {
+  renderParseVerdict(data);
   renderCompatibility(data.compatibility || []);
   renderGrammarCheck(data);
   renderSets(data);
@@ -298,6 +304,148 @@ function renderAll(data) {
     renderDFA(data, is2d);
   }
   renderReport(data);
+}
+
+/* ── Parse Verdict Banner (Immediately below Analyze Button) ── */
+function renderParseVerdict(data) {
+  const card = document.getElementById('parseVerdictCard');
+  if (!card) return;
+
+  const methodKey = data.selected_method || document.querySelector('input[name="method"]:checked')?.value || 'slr1';
+  const methodNames = {
+    'recursive_descent': 'Recursive Descent',
+    'll1': 'LL(1)',
+    'operator_precedence': 'Operator Precedence',
+    'lr0': 'LR(0)',
+    'slr1': 'SLR(1)'
+  };
+  const methodName = methodNames[methodKey] || methodKey;
+
+  // Find compatibility info for the selected method
+  const compats = Array.isArray(data.compatibility) ? data.compatibility : Object.values(data.compatibility || {});
+  const compatInfo = compats.find(c => {
+    const cName = (c.method || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const mName = methodName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return cName.includes(mName) || mName.includes(cName);
+  }) || { compatible: true, reason: 'Grammar is compatible with the selected method.' };
+
+  const canParse = compatInfo.compatible !== false && compatInfo.badge !== 'No';
+  const sim = data.simulation || {};
+  const isAccepted = sim.accepted === true;
+  const isRejected = sim.accepted === false;
+
+  // Update Verdict Header & Badge
+  const banner = document.getElementById('verdictStatusBanner');
+  const badge  = document.getElementById('vsBadge');
+  const method = document.getElementById('vsMethod');
+  const reason = document.getElementById('vsReason');
+
+  if (banner) banner.className = `verdict-status-banner ${canParse ? 'can-parse' : 'cannot-parse'}`;
+  if (badge) {
+    badge.className = `vs-badge ${canParse ? 'pass' : 'fail'}`;
+    badge.innerHTML = canParse ? '✓ CAN PARSE: YES' : '✗ CANNOT PARSE: NO';
+  }
+  if (method) method.textContent = `${methodName} Parser`;
+  if (reason) reason.textContent = compatInfo.reason || (canParse ? 'This grammar meets all criteria for this parsing method.' : 'Grammar conflicts with this parsing method.');
+
+  // Update Input String Status Row
+  const inputRow  = document.getElementById('vsInputRow');
+  const virIcon   = document.getElementById('virIcon');
+  const virStatus = document.getElementById('virStatus');
+  const virSteps  = document.getElementById('virSteps');
+  const virDetail = document.getElementById('virDetail');
+
+  const inStr = (document.getElementById('inputString')?.value || '').trim();
+  const stepCount = (sim.trace && sim.trace.length) ? sim.trace.length : 0;
+
+  if (isAccepted) {
+    if (inputRow) inputRow.className = 'verdict-input-row accepted';
+    if (virIcon) virIcon.textContent = '✓';
+    if (virStatus) virStatus.textContent = 'Input Accepted';
+    if (virSteps) virSteps.textContent = `${stepCount} steps`;
+    if (virDetail) virDetail.textContent = `Input "${inStr || '(empty)'}" successfully derived and accepted by ${methodName}.`;
+  } else if (isRejected) {
+    if (inputRow) inputRow.className = 'verdict-input-row rejected';
+    if (virIcon) virIcon.textContent = '✗';
+    if (virStatus) virStatus.textContent = 'Input Rejected';
+    if (virSteps) virSteps.textContent = stepCount ? `Failed at step ${stepCount}` : 'Syntax Error';
+    if (virDetail) virDetail.textContent = sim.error_msg
+      ? `Syntax Error: ${sim.error_msg}`
+      : `String "${inStr}" cannot be parsed by this grammar — unexpected token or missing transition.`;
+  } else {
+    if (inputRow) inputRow.className = 'verdict-input-row neutral';
+    if (virIcon) virIcon.textContent = 'ℹ️';
+    if (virStatus) virStatus.textContent = 'No Input Simulated';
+    if (virSteps) virSteps.textContent = '—';
+    if (virDetail) virDetail.textContent = 'Enter an input string and click Analyze to test parsing.';
+  }
+
+  // Viva Recommendation if cannot parse
+  const recBox  = document.getElementById('vsRecBox');
+  const recText = document.getElementById('vrbText');
+  const recBtn  = document.getElementById('vrbSwitchBtn');
+
+  if (!canParse && recBox) {
+    const alt = compats.find(c => c.compatible !== false && c.badge !== 'No');
+    recBox.style.display = 'block';
+    if (alt && recText && recBtn) {
+      recText.textContent = `Viva note: ${compatInfo.reason} Recommended: Switch to ${alt.method}, which parses this grammar without conflict.`;
+      recBtn.textContent = `Switch to ${alt.method} & Re-Analyze`;
+      recBtn.style.display = 'inline-block';
+      const altKey = Object.keys(methodNames).find(k => methodNames[k] === alt.method) || 'slr1';
+      recBtn.onclick = () => {
+        const rad = document.querySelector(`input[name="method"][value="${altKey}"]`);
+        if (rad) {
+          rad.checked = true;
+          runAnalysis();
+        }
+      };
+    } else if (recText && recBtn) {
+      recText.textContent = `Viva note: ${compatInfo.reason} Check Transformations tab to eliminate left recursion or common prefixes.`;
+      recBtn.style.display = 'none';
+    }
+  } else if (recBox) {
+    recBox.style.display = 'none';
+  }
+
+  // Reveal card
+  card.style.display = 'block';
+
+  // Construct spoken summary for voice narration
+  let speechSummary = `Grammar analysis verdict: ${canParse ? 'Can parse: Yes.' : 'Cannot parse: No.'} Selected parser is ${methodName}. `;
+  if (!canParse) {
+    speechSummary += `${compatInfo.reason} `;
+  }
+  if (isAccepted) {
+    speechSummary += `Input string was accepted in ${stepCount} steps.`;
+  } else if (isRejected) {
+    speechSummary += `Input string was rejected. ${sim.error_msg || 'Syntax error encountered.'}`;
+  }
+
+  // Wire Listen button on verdict card
+  const listenBtn = document.getElementById('verdictListenBtn');
+  if (listenBtn) {
+    listenBtn.onclick = () => {
+      const lbl = listenBtn.querySelector('.vlb-text');
+      if (VoiceSystem.isSpeaking()) {
+        VoiceSystem.stop();
+        listenBtn.classList.remove('is-speaking');
+        if (lbl) lbl.textContent = 'Listen to Verdict';
+      } else {
+        listenBtn.classList.add('is-speaking');
+        if (lbl) lbl.textContent = '⏹ Stop Listening';
+        VoiceSystem.speak(speechSummary, () => {
+          listenBtn.classList.remove('is-speaking');
+          if (lbl) lbl.textContent = 'Listen to Verdict';
+        });
+      }
+    };
+  }
+
+  // If top-bar voice is enabled, automatically speak verdict
+  if (State.voiceOn) {
+    VoiceSystem.speak(speechSummary);
+  }
 }
 
 /* ── Compatibility ── */
@@ -800,12 +948,96 @@ function showStatus(msg, type) {
 }
 function hideStatus() { document.getElementById('statusBox').style.display = 'none'; }
 
-function speak(text) {
-  if (!window.speechSynthesis || !State.voiceOn) return;
-  speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'en-US';
-  speechSynthesis.speak(utter);
+/* ─────────────────────────────────────────────────────────────────────
+   VOICE SYSTEM (Pedagogical Web Speech API with clean pronunciation)
+   ───────────────────────────────────────────────────────────────────── */
+const VoiceSystem = {
+  _speaking: false,
+  _cachedVoice: null,
+
+  init() {
+    if (!('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      try {
+        const vs = speechSynthesis.getVoices();
+        if (!vs || !vs.length) return;
+        VoiceSystem._cachedVoice = vs.find(v => v.lang.startsWith('en') && (
+          v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') ||
+          v.name.includes('David') || v.name.includes('Zira') || v.name.includes('Jenny')
+        )) || vs.find(v => v.lang.startsWith('en')) || vs[0];
+      } catch (e) {}
+    };
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  },
+
+  isSpeaking() {
+    return this._speaking || (window.speechSynthesis && speechSynthesis.speaking);
+  },
+
+  stop() {
+    if (window.speechSynthesis) {
+      try { speechSynthesis.cancel(); } catch (e) {}
+    }
+    this._speaking = false;
+    document.getElementById('btnVoice')?.classList.remove('voice-speaking');
+    document.querySelectorAll('.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+  },
+
+  speak(text, onEnd) {
+    if (!('speechSynthesis' in window) || !text) return;
+    this.stop();
+
+    // Clean up compiler & mathematical symbols for clear pedagogical audio
+    const clean = String(text)
+      .replace(/->/g, ' derives ')
+      .replace(/=>/g, ' derives ')
+      .replace(/\|/g, ' or ')
+      .replace(/ε|e\b/g, ' epsilon ')
+      .replace(/\$/g, ' end marker ')
+      .replace(/\*/g, ' times ')
+      .replace(/\+/g, ' plus ')
+      .replace(/·/g, ' dot ')
+      .replace(/\bNT\b/g, ' non-terminal ')
+      .replace(/\bLR\(0\)/g, ' L R zero ')
+      .replace(/\bSLR\(1\)/g, ' S L R one ')
+      .replace(/\bLL\(1\)/g, ' L L one ');
+
+    try {
+      const utter = new SpeechSynthesisUtterance(clean);
+      if (this._cachedVoice) utter.voice = this._cachedVoice;
+      utter.lang = 'en-US';
+      utter.rate = 1.0;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+
+      utter.onstart = () => {
+        this._speaking = true;
+        document.getElementById('btnVoice')?.classList.add('voice-speaking');
+      };
+
+      const finish = () => {
+        this._speaking = false;
+        document.getElementById('btnVoice')?.classList.remove('voice-speaking');
+        if (typeof onEnd === 'function') onEnd();
+      };
+
+      utter.onend = finish;
+      utter.onerror = finish;
+
+      speechSynthesis.speak(utter);
+    } catch (err) {
+      console.warn('SpeechSynthesis error:', err);
+      if (typeof onEnd === 'function') onEnd();
+    }
+  }
+};
+window.VoiceSystem = VoiceSystem;
+
+function speak(text, onEnd) {
+  VoiceSystem.speak(text, onEnd);
 }
 
 function setTreeMode(mode) {

@@ -118,6 +118,33 @@
         <span class="analyze-icon">⚡</span><span>Analyze Grammar</span>
       </button>
 
+      <!-- ══ CLEAR PARSE VERDICT CARD (Immediately below Analyze button) ══ -->
+      <div class="parse-verdict-card" id="parseVerdictCard" style="display:none">
+        <div class="verdict-status-banner" id="verdictStatusBanner">
+          <div class="vs-badge" id="vsBadge">CAN PARSE: YES</div>
+          <div class="vs-method" id="vsMethod">SLR(1) Parser</div>
+        </div>
+        <div class="verdict-reason-box" id="vsReason">
+          Grammar satisfies all parser conditions.
+        </div>
+        <div class="verdict-input-row" id="vsInputRow">
+          <div class="vir-header">
+            <span class="vir-icon" id="virIcon">✓</span>
+            <span class="vir-status" id="virStatus">Input Accepted</span>
+            <span class="vir-steps" id="virSteps">8 steps</span>
+          </div>
+          <div class="vir-detail" id="virDetail">The input string was parsed successfully into the start symbol.</div>
+        </div>
+        <div class="verdict-rec-box" id="vsRecBox" style="display:none">
+          <div class="vrb-title">💡 Viva Recommendation:</div>
+          <div class="vrb-text" id="vrbText"></div>
+          <button class="vrb-switch-btn" id="vrbSwitchBtn" type="button">Switch to SLR(1) &amp; Re-Analyze</button>
+        </div>
+        <button class="verdict-listen-btn" id="verdictListenBtn" type="button">
+          <span class="vlb-icon">🔊</span><span class="vlb-text">Listen to Verdict</span>
+        </button>
+      </div>
+
       <div class="panel" id="compatPanel" style="display:none">
         <div class="panel-header">
           <span class="panel-icon">📊</span><span class="panel-title">Parser Compatibility</span>
@@ -362,6 +389,7 @@
           <div class="note-body-content" id="noteContent"></div>
           <div class="note-footer-actions">
             <button class="use-method-btn" id="useMethodBtn">Use this method →</button>
+            <button class="listen-note-btn" id="listenNoteBtn">🔊 Read Note Aloud</button>
             <button class="practice-topic-btn" id="practiceThisTopicBtn">🧠 Quiz &amp; Practice this topic</button>
           </div>
         </div>

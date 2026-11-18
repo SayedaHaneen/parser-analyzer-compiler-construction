@@ -540,9 +540,39 @@ E → E + T ·    ← dot at end → REDUCE</pre>
     const pracBtn = document.getElementById('practiceThisTopicBtn');
     if (pracBtn) {
       pracBtn.onclick = () => {
+        if (window.VoiceSystem) window.VoiceSystem.stop();
         document.querySelectorAll('.study-algo-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('startQuizBtn')?.classList.add('active');
         showQuiz(note.quizTopic || 'all');
+      };
+    }
+
+    const listenBtn = document.getElementById('listenNoteBtn');
+    if (listenBtn) {
+      listenBtn.textContent = '🔊 Read Note Aloud';
+      listenBtn.classList.remove('is-speaking');
+      listenBtn.onclick = () => {
+        if (window.VoiceSystem && window.VoiceSystem.isSpeaking()) {
+          window.VoiceSystem.stop();
+          listenBtn.textContent = '🔊 Read Note Aloud';
+          listenBtn.classList.remove('is-speaking');
+        } else if (window.VoiceSystem) {
+          listenBtn.textContent = '⏹ Stop Listening';
+          listenBtn.classList.add('is-speaking');
+
+          // Extract viva tips and key facts for pedagogical voice summary
+          const tips = Array.from(document.querySelectorAll('#noteContent .viva-tip'))
+            .map(el => el.textContent.trim())
+            .filter(Boolean)
+            .join('. ');
+
+          const speech = `${note.title}. ${note.subtitle || ''}. Key Viva Tips: ${tips || 'Review algorithm construction and table conflict rules.'}`;
+
+          window.VoiceSystem.speak(speech, () => {
+            listenBtn.textContent = '🔊 Read Note Aloud';
+            listenBtn.classList.remove('is-speaking');
+          });
+        }
       };
     }
   }
@@ -772,6 +802,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
   function retakeQuiz() { renderQuiz(); }
 
   function closeStudy() {
+    if (window.VoiceSystem) window.VoiceSystem.stop();
     document.getElementById('studyPage').style.display = 'none';
     document.getElementById('pageMain').style.display  = 'block';
   }

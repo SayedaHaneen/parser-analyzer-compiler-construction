@@ -12,16 +12,17 @@ function getAnimSpeed() {
   return window.ANIM_SPEED || 1;
 }
 
-/* ─── Shared helper: crisp high-contrast pill sprite ─── */
-function makePillSprite(lines, borderHex, bgRgba = 'rgba(6, 14, 28, 0.92)', textColor = '#ffffff', fontSize = 26, scaleX = 10, scaleY = 3.6) {
+/* ─── Shared helper: crisp high-contrast pill sprite (Ultra-clear 3D text) ─── */
+function makePillSprite(lines, borderHex, bgRgba = 'rgba(6, 14, 28, 0.94)', textColor = '#ffffff', fontSize = 36, scaleX = 14.5, scaleY = 4.8) {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 180;
+  c.width = 768;
+  c.height = 240;
   const ctx = c.getContext('2d');
-  const pad = 18;
+  const pad = 16;
   const w = c.width - pad * 2;
   const h = c.height - pad * 2;
-  const r = 28;
+  const r = 36;
+  const light = isLightTheme();
 
   // Rounded pill background
   ctx.beginPath();
@@ -38,22 +39,31 @@ function makePillSprite(lines, borderHex, bgRgba = 'rgba(6, 14, 28, 0.92)', text
 
   ctx.fillStyle = bgRgba;
   ctx.fill();
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 8;
   ctx.strokeStyle = borderHex;
   ctx.stroke();
 
-  // Text lines
+  // Text lines with high-contrast outline stroke
   const arr = Array.isArray(lines) ? lines : String(lines).split('\n');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const lineH = fontSize * 1.35;
+  const lineH = fontSize * 1.32;
   const startY = c.height / 2 - ((arr.length - 1) * lineH) / 2;
+
   arr.forEach((ln, idx) => {
+    const y = startY + idx * lineH;
     ctx.font = idx === 0
-      ? `800 ${fontSize}px "Fira Code", "Inter", monospace`
-      : `600 ${Math.round(fontSize * 0.72)}px "Inter", sans-serif`;
+      ? `900 ${fontSize}px "Inter", "Fira Code", system-ui, sans-serif`
+      : `700 ${Math.round(fontSize * 0.74)}px "Inter", system-ui, sans-serif`;
+
+    // Contrast outline stroke ensures text is readable against any background/particles
+    ctx.lineWidth = 7;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(2, 6, 14, 0.94)';
+    ctx.strokeText(ln, c.width / 2, y);
+
     ctx.fillStyle = idx === 0 ? textColor : borderHex;
-    ctx.fillText(ln, c.width / 2, startY + idx * lineH);
+    ctx.fillText(ln, c.width / 2, y);
   });
 
   const tex = new THREE.CanvasTexture(c);
@@ -64,17 +74,18 @@ function makePillSprite(lines, borderHex, bgRgba = 'rgba(6, 14, 28, 0.92)', text
   return sprite;
 }
 
-function makeCircleBadgeSprite(text, borderHex, bgHex = '#071326', textHex = '#ffffff', size = 3.2) {
+function makeCircleBadgeSprite(text, borderHex, bgHex = '#071326', textHex = '#ffffff', size = 3.6) {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 112;
+  c.width = 512;
+  c.height = 220;
   const ctx = c.getContext('2d');
+  const light = isLightTheme();
 
   // Rounded rectangle pill
-  const pad = 12;
+  const pad = 14;
   const w = c.width - pad * 2;
   const h = c.height - pad * 2;
-  const r = 24;
+  const r = 40;
   ctx.beginPath();
   ctx.moveTo(pad + r, pad);
   ctx.lineTo(pad + w - r, pad);
@@ -89,16 +100,23 @@ function makeCircleBadgeSprite(text, borderHex, bgHex = '#071326', textHex = '#f
 
   ctx.fillStyle = bgHex;
   ctx.fill();
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 8;
   ctx.strokeStyle = borderHex;
   ctx.stroke();
 
   const label = String(text);
-  const fSize = label.length > 5 ? 30 : label.length > 3 ? 36 : 44;
-  ctx.font = `800 ${fSize}px "Fira Code", monospace`;
-  ctx.fillStyle = textHex;
+  const fSize = label.length > 5 ? 46 : label.length > 3 ? 58 : 72;
+  ctx.font = `900 ${fSize}px "Fira Code", monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+
+  // Contrast outline stroke behind text
+  ctx.lineWidth = 8;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(2, 6, 14, 0.95)';
+  ctx.strokeText(label, c.width / 2, c.height / 2 + 2);
+
+  ctx.fillStyle = textHex;
   ctx.fillText(label, c.width / 2, c.height / 2 + 2);
 
   const tex = new THREE.CanvasTexture(c);
@@ -540,17 +558,18 @@ class HeroConstellation {
       ring.rotation.x = Math.PI / 2.6;
       mesh.add(ring);
 
-      // Crisp pill label (theme-aware!)
+      // Crisp pill label (theme-aware, ultra-clear 3D text)
       const light = isLightTheme();
-      const labelY = nd.level === 0 ? nd.radius + 2.5 : nd.level === 1 ? nd.radius + 2.2 : -(nd.radius + 2.6);
-      const sX = nd.level === 0 ? 11.5 : nd.level === 1 ? 10.8 : 10.2;
-      const sY = nd.level === 0 ? 3.8 : 3.4;
+      const labelY = nd.level === 0 ? nd.radius + 3.0 : nd.level === 1 ? nd.radius + 2.7 : -(nd.radius + 3.1);
+      const sX = nd.level === 0 ? 14.8 : nd.level === 1 ? 13.8 : 12.8;
+      const sY = nd.level === 0 ? 4.9 : 4.3;
+      const fSize = nd.level === 0 ? 42 : nd.level === 1 ? 36 : 32;
       const pillBg = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(6, 14, 28, 0.94)';
       const pillTxt = light ? '#0f172a' : '#ffffff';
       const pillBorder = light
         ? (nd.group === 'root' ? '#6d28d9' : nd.group === 'td' ? '#0284c7' : '#c2410c')
         : nd.hex;
-      const sprite = makePillSprite(nd.label, pillBorder, pillBg, pillTxt, nd.level === 0 ? 30 : 25, sX, sY);
+      const sprite = makePillSprite(nd.label, pillBorder, pillBg, pillTxt, fSize, sX, sY);
       sprite.position.set(0, labelY, 0.5);
       sprite.material.opacity = 0;
       mesh.add(sprite);
@@ -788,12 +807,13 @@ class HeroConstellation {
       nd.halo.material.color.setHex(col);
       nd.ring.material.color.setHex(col);
 
-      // Rebuild crisp pill sprite for new theme
+      // Rebuild crisp pill sprite for new theme (high contrast & font size)
       const oldOp = nd.sprite.material.opacity;
       mesh.remove(nd.sprite);
       const pillBg = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(6, 14, 28, 0.94)';
       const pillTxt = light ? '#0f172a' : '#ffffff';
-      const newSprite = makePillSprite(nd.label, hex, pillBg, pillTxt, nd.level === 0 ? 30 : 25, nd.sX, nd.sY);
+      const fSize = nd.level === 0 ? 42 : nd.level === 1 ? 36 : 32;
+      const newSprite = makePillSprite(nd.label, hex, pillBg, pillTxt, fSize, nd.sX, nd.sY);
       newSprite.position.set(0, nd.labelY, 0.5);
       newSprite.material.opacity = oldOp;
       mesh.add(newSprite);
@@ -1219,8 +1239,8 @@ class ParseTreeVisualizer {
       );
       mesh.add(ring);
 
-      const sprite = makeCircleBadgeSprite(nd.label, colHex, badgeBg, badgeTxt, 1.9);
-      sprite.position.set(nd.x, nd.y + 1.85, 0.6);
+      const sprite = makeCircleBadgeSprite(nd.label, colHex, badgeBg, badgeTxt, 2.45);
+      sprite.position.set(nd.x, nd.y + 2.05, 0.6);
       sprite.material.opacity = 0;
 
       treeGroup.add(mesh);
@@ -1466,8 +1486,8 @@ class LRDfaVisualizer {
       mesh.add(halo);
 
       const stId = st.id !== undefined ? st.id : i;
-      const sprite = makeCircleBadgeSprite('I' + stId, colHex, badgeBg, badgeTxt, 2.2);
-      sprite.position.set(x, y - 2.9, z + 0.8);
+      const sprite = makeCircleBadgeSprite('I' + stId, colHex, badgeBg, badgeTxt, 2.8);
+      sprite.position.set(x, y - 3.2, z + 0.8);
       sprite.material.opacity = 0;
 
       dfaGroup.add(mesh);
@@ -1530,8 +1550,8 @@ class LRDfaVisualizer {
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
       dfaGroup.add(arrow);
 
-      // Transition symbol label (theme-aware!)
-      const symSprite = makeCircleBadgeSprite(tr.symbol || '', colHex, symBg, symTxt, 1.35);
+      // Transition symbol label (theme-aware, ultra-clear 3D text)
+      const symSprite = makeCircleBadgeSprite(tr.symbol || '', colHex, symBg, symTxt, 1.75);
       symSprite.position.copy(midPt).add(new THREE.Vector3(0, 0, 0.7));
       symSprite.material.opacity = 0;
       dfaGroup.add(symSprite);
