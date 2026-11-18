@@ -30,34 +30,25 @@
 
   <!-- ══ HERO ══ -->
   <section class="hero-section" id="heroSection">
-    <div class="method-badges-ring">
-      <div class="method-badge-float mbf-cyan"  style="--i:0">Recursive Descent</div>
-      <div class="method-badge-float mbf-cyan"  style="--i:1">LL(1)</div>
-      <div class="method-badge-float mbf-amber" style="--i:2">Operator Prec.</div>
-      <div class="method-badge-float mbf-amber" style="--i:3">LR(0)</div>
-      <div class="method-badge-float mbf-amber" style="--i:4">SLR(1)</div>
-    </div>
-    <div class="hero3d-wrap">
-      <div id="hero3DContainer"></div>
-      <div class="hero-hint">Click a node to explore · Drag to rotate · Scroll to zoom</div>
-    </div>
-    <div class="hero-text">
-      <div class="hero-eyebrow">Compiler Design · Educational Tool</div>
+    <div class="hero-text hero-text-top">
+      <div class="hero-eyebrow">Compiler Design · Interactive 3D Parsing Visualizer</div>
       <h1 class="hero-title">
         <span class="word-parser">Parser</span>
         <span class="word-analyzer">Analyzer</span>
       </h1>
       <p class="hero-desc">
-        Visualize every parsing algorithm — step by step, in real-time 3D.<br/>
-        From FIRST/FOLLOW sets to LR state machines, understand how compilers think.
+        Explore how a <strong>Parser</strong> splits into <strong>Top-Down</strong> and <strong>Bottom-Up</strong> strategies and their algorithms — step by step, in live 3D.
       </p>
-      <div class="hero-cta">
-        <button class="cta-btn cta-primary" onclick="document.getElementById('workspaceSection').scrollIntoView({behavior:'smooth'})">Start Parsing ↓</button>
-        <button class="cta-btn cta-secondary" id="heroStudyBtn">📚 Study Guide</button>
-      </div>
-      <div class="hero-credit">Made by the Compiler Design Team · CS Dept</div>
     </div>
-    <div class="scroll-hint">↓ scroll to analyze</div>
+    <div class="hero3d-wrap">
+      <div id="hero3DContainer"></div>
+      <div class="hero-hint">Click any node to explore · Drag to rotate · Scroll to zoom</div>
+    </div>
+    <div class="hero-cta">
+      <button class="cta-btn cta-primary" onclick="document.getElementById('workspaceSection').scrollIntoView({behavior:'smooth'})">Start Parsing ↓</button>
+      <button class="cta-btn cta-secondary" id="heroStudyBtn">📚 Study Guide</button>
+    </div>
+    <div class="hero-credit">Made by the Compiler Design Team · CS Dept</div>
   </section>
 
   <!-- ══ WORKSPACE ══ -->
@@ -101,7 +92,7 @@
               <div class="method-box td-box"><div class="mb-icon">🔄</div><div class="mb-name">Recursive Descent</div><div class="mb-desc">LL, backtracking</div></div>
             </label>
             <label class="method-option">
-              <input type="radio" name="method" value="ll1" checked/>
+              <input type="radio" name="method" value="ll1"/>
               <div class="method-box td-box"><div class="mb-icon">📋</div><div class="mb-name">LL(1)</div><div class="mb-desc">Table-driven</div></div>
             </label>
           </div>
@@ -116,7 +107,7 @@
               <div class="method-box bu-box"><div class="mb-icon">🔵</div><div class="mb-name">LR(0)</div><div class="mb-desc">Item sets, DFA</div></div>
             </label>
             <label class="method-option">
-              <input type="radio" name="method" value="slr1"/>
+              <input type="radio" name="method" value="slr1" checked/>
               <div class="method-box bu-box"><div class="mb-icon">🔶</div><div class="mb-name">SLR(1)</div><div class="mb-desc">SLR action table</div></div>
             </label>
           </div>
@@ -189,18 +180,19 @@
 
           <!-- TRACE -->
           <div class="tab-pane" data-tab="trace">
-            <!-- BIG live stack visualizer (actual grammar data) -->
+            <!-- BIG live stack visualizer (actual grammar data with POPPED + PUSHED states) -->
             <div class="stack-viz-container">
               <div class="stack-viz-panel">
-                <div class="stack-viz-label">STACK</div>
+                <div class="stack-viz-label">STACK <span class="sv-sub">(Top ↑ · Popped Shown)</span></div>
                 <div class="stack-viz-stage" id="stackVizStage"></div>
               </div>
               <div class="stack-action-panel" id="stackActionPanel">
-                <div class="sa-label">ACTION</div>
+                <div class="sa-label" id="saStepBadge">ACTION</div>
                 <div class="sa-text" id="saText">—</div>
+                <div class="sa-ops-row" id="saOpsRow"></div>
               </div>
               <div class="stack-viz-panel">
-                <div class="stack-viz-label">INPUT</div>
+                <div class="stack-viz-label">REMAINING INPUT</div>
                 <div class="input-token-row" id="inputTokenRow"></div>
               </div>
             </div>
@@ -224,13 +216,17 @@
           <div class="tab-pane" data-tab="tree">
             <div class="tab-section">
               <div class="section-title">
-                Parse Tree (Building Animation)
+                <span>Parse Tree (Live Construction)</span>
                 <div class="view-toggle">
+                  <button class="vtgl-btn" id="treeReplayBtn">↺ Replay Build</button>
                   <button class="vtgl-btn active" id="tree3dBtn">3D</button>
                   <button class="vtgl-btn" id="tree2dBtn">2D</button>
                 </div>
               </div>
-              <div id="treeViz3d" class="viz-canvas-box"></div>
+              <div class="viz-canvas-wrap">
+                <div class="viz-status-pill" id="treeBuildStatus">Drag to rotate · Scroll to zoom</div>
+                <div id="treeViz3d" class="viz-canvas-box"></div>
+              </div>
               <div id="treeViz2d" class="viz-2d-fallback" style="display:none"></div>
             </div>
           </div>
@@ -239,14 +235,25 @@
           <div class="tab-pane" data-tab="dfa">
             <div class="tab-section">
               <div class="section-title">
-                LR State Diagram (Animated Construction)
+                <span>LR State Diagram (Live Construction)</span>
                 <div class="view-toggle">
+                  <button class="vtgl-btn" id="dfaReplayBtn">↺ Replay Build</button>
                   <button class="vtgl-btn active" id="dfa3dBtn">3D</button>
                   <button class="vtgl-btn" id="dfa2dBtn">2D</button>
                 </div>
               </div>
-              <div id="dfaViz3d" class="viz-canvas-box"></div>
-              <div id="dfaViz2d" class="viz-2d-fallback" style="display:none"></div>
+              <div class="dfa-layout">
+                <div class="viz-canvas-wrap">
+                  <div class="viz-status-pill" id="dfaBuildStatus">Click a state to inspect · Drag to rotate · Scroll to zoom</div>
+                  <div id="dfaViz3d" class="viz-canvas-box"></div>
+                  <div id="dfaViz2d" class="viz-2d-fallback" style="display:none"></div>
+                </div>
+                <div class="state-inspector" id="dfaStateInspector">
+                  <div class="si-title">LR Item Sets</div>
+                  <div class="si-hint">Click any 3D state node (I0, I1, …) or browse states below:</div>
+                  <div id="dfaItemsList"></div>
+                </div>
+              </div>
             </div>
           </div>
 

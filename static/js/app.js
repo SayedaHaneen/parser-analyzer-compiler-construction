@@ -76,6 +76,14 @@ function wireUI() {
       if (State.currentData) {
         const capTab = tab.charAt(0).toUpperCase() + tab.slice(1);
         State.liveAnim.start(capTab, buildAnimData(tab));
+        // Render 3D Tree / DFA AFTER tab is visible so dimensions are real and build animation plays live!
+        if (tab === 'tree') {
+          const is2d = document.getElementById('tree2dBtn')?.classList.contains('active');
+          requestAnimationFrame(() => renderParseTree(State.currentData, is2d));
+        } else if (tab === 'dfa') {
+          const is2d = document.getElementById('dfa2dBtn')?.classList.contains('active');
+          requestAnimationFrame(() => renderDFA(State.currentData, is2d));
+        }
       }
     });
   });
@@ -123,30 +131,30 @@ function wireUI() {
   document.getElementById('traceReset').addEventListener('click',    () => { stopPlay(); setTraceStep(0); });
   document.getElementById('traceDownload').addEventListener('click', downloadTraceCSV);
 
-  /* 3D/2D tree toggle */
+  /* 3D/2D tree toggle & replay */
   document.getElementById('tree3dBtn').addEventListener('click', () => {
     setTreeMode('3d');
-    if (State.currentData) renderParseTree(State.currentData);
+    if (State.currentData) renderParseTree(State.currentData, false);
   });
   document.getElementById('tree2dBtn').addEventListener('click', () => {
     setTreeMode('2d');
-    if (State.currentData) {
-      const tree = State.currentData.simulation?.parse_tree;
-      if (tree) State.treeViz?._render2D(tree);
-    }
+    if (State.currentData) renderParseTree(State.currentData, true);
+  });
+  document.getElementById('treeReplayBtn')?.addEventListener('click', () => {
+    if (State.treeViz) State.treeViz.replay();
   });
 
-  /* 3D/2D DFA toggle */
+  /* 3D/2D DFA toggle & replay */
   document.getElementById('dfa3dBtn').addEventListener('click', () => {
     setDfaMode('3d');
-    if (State.currentData) renderDFA(State.currentData);
+    if (State.currentData) renderDFA(State.currentData, false);
   });
   document.getElementById('dfa2dBtn').addEventListener('click', () => {
     setDfaMode('2d');
-    if (State.currentData) {
-      const dfa = State.currentData.tables?.lr?.dfa;
-      if (dfa) State.dfaViz?._render2D(normalizeDFA(dfa));
-    }
+    if (State.currentData) renderDFA(State.currentData, true);
+  });
+  document.getElementById('dfaReplayBtn')?.addEventListener('click', () => {
+    if (State.dfaViz) State.dfaViz.replay();
   });
 
   loadURLParams();
@@ -240,8 +248,16 @@ function renderAll(data) {
   renderSets(data);
   renderParsingTables(data);
   renderSimulation(data);
-  renderParseTree(data);
-  renderDFA(data);
+  populateDFAItemsList(data.tables?.lr?.dfa);
+  const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+  if (activeTab === 'tree') {
+    const is2d = document.getElementById('tree2dBtn')?.classList.contains('active');
+    renderParseTree(data, is2d);
+  }
+  if (activeTab === 'dfa') {
+    const is2d = document.getElementById('dfa2dBtn')?.classList.contains('active');
+    renderDFA(data, is2d);
+  }
   renderReport(data);
 }
 
@@ -463,7 +479,7 @@ function buildOpTableHTML(ops) {
 }
 
 function buildLRTableHTML(lr, selectedMethod) {
-  const useSLR = selectedMethod === 'slr1' || lr.is_slr1;
+  const useSLR = selectedMethod !== 'lr0';
   const lrTable = useSLR ? lr.slr1_table : lr.lr0_table;
   if (!lrTable) return '';
 
@@ -471,17 +487,8 @@ function buildLRTableHTML(lr, selectedMethod) {
   const states = Object.keys(lrTable).sort((a, b) => Number(a) - Number(b));
   if (!states.length) return '';
 
-  // Collect terminals and non-terminals from table
-  const terminals = [], nonTerminals = [];
-  states.forEach(s => {
-    Object.entries(lrTable[s] || {}).forEach(([sym, val]) => {
-      if (sym === sym.toLowerCase() || sym === '$' || !sym.match(/^[A-Z]/)) {
-        if (!terminals.includes(sym)) terminals.push(sym);
-      } else {
-        if (!nonTerminals.includes(sym)) nonTerminals.push(sym);
-      }
-    });
-  });
+  const terminals = lr.terminals || [];
+  const nonTerminals = lr.non_terminals || [];
 
   let html = `<div class="table-wrap"><div class="table-title">${title}</div><div class="scroll-x"><table class="parse-table">`;
   html += `<thead><tr>
@@ -494,16 +501,29 @@ function buildLRTableHTML(lr, selectedMethod) {
   </tr></thead><tbody>`;
 
   states.forEach(st => {
-    html += `<tr><th>${st}</th>`;
+    const row = lrTable[st] || {};
+    const actRow = row.action || {};
+    const gotoRow = row.goto || {};
+    html += `<tr><th>I${st}</th>`;
     terminals.forEach(t => {
-      const cell = (lrTable[st] || {})[t] || '';
-      const isConflict = typeof cell === 'string' && cell.includes('/');
-      const cls = isConflict ? 'conflict-cell' : (cell.startsWith && cell.startsWith('s') ? 'act-shift' : cell.startsWith && cell.startsWith('r') ? 'act-reduce' : '');
-      html += `<td class="${cls}">${escHtml(cell)}</td>`;
+      const raw = actRow[t];
+      const entries = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+      const cell = entries.join(' / ');
+      const isConflict = entries.length > 1;
+      const cls = isConflict
+        ? 'conflict-cell'
+        : cell === 'acc'
+          ? 'act-accept'
+          : cell.startsWith('s')
+            ? 'act-shift'
+            : cell.startsWith('r')
+              ? 'act-reduce'
+              : '';
+      html += `<td class="${cls}" title="${isConflict ? 'CONFLICT: ' + escHtml(cell) : ''}">${escHtml(cell)}</td>`;
     });
     nonTerminals.forEach(n => {
-      const cell = (lrTable[st] || {})[n] || '';
-      html += `<td>${escHtml(String(cell))}</td>`;
+      const val = gotoRow[n];
+      html += `<td>${val !== null && val !== undefined ? escHtml(String(val)) : ''}</td>`;
     });
     html += '</tr>';
   });
@@ -538,18 +558,18 @@ function renderSimulation(data) {
 function updateTraceDisplay() {
   const steps = State.traceSteps;
   const idx   = State.traceIdx;
-  document.getElementById('tracePos').textContent = `${idx + 1} / ${Math.max(steps.length, 1)}`;
+  document.getElementById('tracePos').textContent = `${steps.length ? idx + 1 : 0} / ${steps.length}`;
 
-  // Update the big visual stack with REAL grammar data
+  // Update the big visual stack with REAL grammar data (including POPPED & PUSHED elements!)
   if (State.stackViz && steps[idx]) {
-    State.stackViz.update(steps[idx]);
+    State.stackViz.update(steps, idx);
   }
 
   let html = '<div class="scroll-x"><table class="parse-table trace-tbl">';
   html += '<thead><tr><th>#</th><th>Stack</th><th>Input</th><th>Action</th></tr></thead><tbody>';
 
-  const start = Math.max(0, idx - 4);
-  const end   = Math.min(steps.length - 1, idx + 4);
+  const start = Math.max(0, idx - 5);
+  const end   = Math.min(steps.length - 1, idx + 5);
 
   steps.slice(start, end + 1).forEach((step, ri) => {
     const i = start + ri;
@@ -557,8 +577,15 @@ function updateTraceDisplay() {
     const stack  = step.stack  || '';
     const input  = step.input  || '';
     const action = step.action || '';
-    const cls = action.toLowerCase().includes('shift') ? 'act-shift' : action.toLowerCase().includes('reduce') ? 'act-reduce' : '';
-    html += `<tr class="${isActive ? 'active-step' : ''}">
+    const low = action.toLowerCase();
+    const cls = low.includes('accept')
+      ? 'act-accept'
+      : low.includes('shift') || low.includes('match')
+        ? 'act-shift'
+        : low.includes('reduce') || low.includes('expand')
+          ? 'act-reduce'
+          : '';
+    html += `<tr class="${isActive ? 'active-step' : ''}" data-step-idx="${i}" style="cursor:pointer">
       <td>${i + 1}</td>
       <td class="mono">${escHtml(stack)}</td>
       <td class="mono">${escHtml(input)}</td>
@@ -566,7 +593,13 @@ function updateTraceDisplay() {
     </tr>`;
   });
   html += '</tbody></table></div>';
-  document.getElementById('traceTable').innerHTML = html;
+  const tblEl = document.getElementById('traceTable');
+  tblEl.innerHTML = html;
+
+  // Clicking any trace row jumps directly to that step!
+  tblEl.querySelectorAll('tr[data-step-idx]').forEach(tr => {
+    tr.addEventListener('click', () => setTraceStep(Number(tr.dataset.stepIdx)));
+  });
 
   if (State.voiceOn && steps[idx]) {
     speak(`Step ${idx + 1}: ${steps[idx].action}`);
@@ -602,37 +635,82 @@ function downloadTraceCSV() {
 }
 
 /* ── Parse Tree ── */
-function renderParseTree(data) {
+function renderParseTree(data, is2d = false) {
   if (State.treeViz) State.treeViz.destroy();
   State.treeViz = new ParseTreeVisualizer('treeViz3d');
   const tree = data.simulation?.parse_tree;
+  const statusEl = document.getElementById('treeBuildStatus');
   if (tree) {
-    State.treeViz.render(tree, false);
+    State.treeViz.render(tree, is2d);
   } else {
+    if (statusEl) statusEl.textContent = 'No parse tree generated for this run';
     document.getElementById('treeViz3d').innerHTML =
-      '<div class="viz-empty">Parse tree not available (input may have been rejected or this method does not generate one).</div>';
+      '<div class="viz-empty">Parse tree not available — the input string was rejected (or the chosen parser could not accept it). Try a compatible parsing method or valid input!</div>';
+    document.getElementById('treeViz2d').innerHTML =
+      '<div class="viz-empty">Parse tree not available.</div>';
   }
 }
 
 /* ── LR DFA ── */
 function normalizeDFA(rawDfa) {
-  // API returns { nodes: [{id, label, items}], edges: [{from, to, symbol}] }
+  // API returns { nodes: [{id, label, items}], edges: [{from, to, symbol, is_non_terminal}] }
   if (!rawDfa) return null;
   return {
-    states: (rawDfa.nodes || []).map(n => ({ id: n.id, items: n.items || [] })),
-    transitions: (rawDfa.edges || []).map(e => ({ from: e.from, to: e.to, symbol: e.symbol }))
+    states: (rawDfa.nodes || []).map(n => ({ id: n.id, label: n.label, items: n.items || [] })),
+    transitions: (rawDfa.edges || []).map(e => ({
+      from: e.from,
+      to: e.to,
+      symbol: e.symbol,
+      is_non_terminal: !!e.is_non_terminal
+    }))
   };
 }
 
-function renderDFA(data) {
+function populateDFAItemsList(rawDfa, highlightId = null) {
+  const listEl = document.getElementById('dfaItemsList');
+  if (!listEl) return;
+  const norm = normalizeDFA(rawDfa);
+  if (!norm || !norm.states.length) {
+    listEl.innerHTML = '<div class="si-empty">No LR item sets available.</div>';
+    return;
+  }
+  const transByFrom = {};
+  norm.transitions.forEach(tr => {
+    if (!transByFrom[tr.from]) transByFrom[tr.from] = [];
+    transByFrom[tr.from].push(`${tr.symbol} → I${tr.to}`);
+  });
+  listEl.innerHTML = norm.states.map(st => {
+    const isSel = highlightId !== null && st.id === highlightId;
+    const outs = (transByFrom[st.id] || []).map(x => `<span class="si-edge-tag">${escHtml(x)}</span>`).join('');
+    return `<div class="si-state-card ${isSel ? 'si-selected' : ''}" id="siState_${st.id}">
+      <div class="si-state-head">State I${st.id} ${st.id === 0 ? '<span class="si-start-pill">START</span>' : ''}</div>
+      <div class="si-items">
+        ${(st.items || []).map((it, idx) => `<div class="state-item-line ${idx === 0 ? 'kernel' : ''}">${escHtml(it)}</div>`).join('')}
+      </div>
+      ${outs ? `<div class="si-edges">${outs}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  if (highlightId !== null) {
+    const target = document.getElementById(`siState_${highlightId}`);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function renderDFA(data, is2d = false) {
   if (State.dfaViz) State.dfaViz.destroy();
-  State.dfaViz = new LRDfaVisualizer('dfaViz3d');
   const rawDfa = data.tables?.lr?.dfa;
-  if (rawDfa) {
-    State.dfaViz.render(normalizeDFA(rawDfa), false);
+  State.dfaViz = new LRDfaVisualizer('dfaViz3d', (clickedState) => {
+    populateDFAItemsList(rawDfa, clickedState.id);
+  });
+  const statusEl = document.getElementById('dfaBuildStatus');
+  if (rawDfa && rawDfa.nodes && rawDfa.nodes.length) {
+    populateDFAItemsList(rawDfa);
+    State.dfaViz.render(normalizeDFA(rawDfa), is2d);
   } else {
+    if (statusEl) statusEl.textContent = 'No LR DFA available';
     document.getElementById('dfaViz3d').innerHTML =
-      '<div class="viz-empty">LR DFA is only available for LR(0) and SLR(1) parsers.</div>';
+      '<div class="viz-empty">LR DFA is not available for this grammar.</div>';
   }
 }
 
@@ -696,6 +774,8 @@ function setTreeMode(mode) {
   document.getElementById('tree2dBtn').classList.toggle('active', mode === '2d');
   document.getElementById('treeViz3d').style.display = mode === '3d' ? 'block' : 'none';
   document.getElementById('treeViz2d').style.display = mode === '2d' ? 'block' : 'none';
+  const st = document.getElementById('treeBuildStatus');
+  if (st) st.style.display = mode === '3d' ? 'block' : 'none';
 }
 
 function setDfaMode(mode) {
@@ -703,12 +783,20 @@ function setDfaMode(mode) {
   document.getElementById('dfa2dBtn').classList.toggle('active', mode === '2d');
   document.getElementById('dfaViz3d').style.display = mode === '3d' ? 'block' : 'none';
   document.getElementById('dfaViz2d').style.display = mode === '2d' ? 'block' : 'none';
+  const st = document.getElementById('dfaBuildStatus');
+  if (st) st.style.display = mode === '3d' ? 'block' : 'none';
 }
 
 function loadURLParams() {
   const p = new URLSearchParams(location.search);
-  if (p.get('g')) document.getElementById('grammarInput').value = decodeURIComponent(p.get('g'));
-  if (p.get('i')) document.getElementById('inputString').value  = decodeURIComponent(p.get('i'));
+  const gEl = document.getElementById('grammarInput');
+  const iEl = document.getElementById('inputString');
+  if (p.get('g')) {
+    gEl.value = decodeURIComponent(p.get('g'));
+  } else if (!gEl.value.trim()) {
+    gEl.value = "E -> E + T | T\nT -> T * F | F\nF -> ( E ) | id";
+  }
+  if (p.get('i')) iEl.value = decodeURIComponent(p.get('i'));
   if (p.get('m')) {
     const radio = document.querySelector(`input[name="method"][value="${p.get('m')}"]`);
     if (radio) radio.checked = true;
