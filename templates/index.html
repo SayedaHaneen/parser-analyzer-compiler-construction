@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -16,307 +16,144 @@
 
   <!-- ══ TOP NAV ══ -->
   <nav class="top-nav">
-    <div class="nav-brand">
+    <div class="nav-brand" id="navBrand" style="cursor:pointer" title="Parser Analyzer">
       <div class="nav-logo">⟨/⟩</div>
       <span class="nav-title">Parser Analyzer</span>
     </div>
     <div class="nav-actions">
-      <button class="nav-btn" id="btnVoice">🔊 Voice</button>
-      <button class="nav-btn" id="btnShare">🔗 Share</button>
-      <button class="nav-btn nav-btn-study" id="btnStudy">📚 Study</button>
-      <button class="nav-btn" id="btnTheme">☀️ Light</button>
+      <div class="nav-group">
+        <button class="nav-btn" id="btnVoice" title="Toggle Voice Narration">Voice</button>
+        <button class="nav-btn" id="btnShare" title="Share Grammar Link">Share</button>
+        <button class="nav-btn nav-btn-study" id="btnStudy" title="Open Study Guide">Study</button>
+      </div>
+      <button class="nav-theme-switch" id="btnTheme" title="Toggle Light / Dark Theme" aria-label="Toggle theme">☀️</button>
     </div>
   </nav>
 
-  <!-- ══ HERO ══ -->
-  <section class="hero-section" id="heroSection">
-    <div class="hero-text hero-text-top">
-      <div class="hero-eyebrow">Compiler Design · Interactive 3D Parsing Visualizer</div>
-      <h1 class="hero-title">
-        <span class="word-parser">Parser</span>
-        <span class="word-analyzer">Analyzer</span>
-      </h1>
-      <p class="hero-desc">
-        Explore how a <strong>Parser</strong> splits into <strong>Top-Down</strong> and <strong>Bottom-Up</strong> strategies and their algorithms — step by step, in live 3D.
-      </p>
-    </div>
-    <div class="hero3d-wrap">
-      <div id="hero3DContainer"></div>
-      <div class="hero-hint">Click any node to explore · Drag to rotate · Scroll to zoom</div>
-    </div>
-    <div class="hero-cta">
-      <button class="cta-btn cta-primary" onclick="document.getElementById('workspaceSection').scrollIntoView({behavior:'smooth'})">Start Parsing ↓</button>
-      <button class="cta-btn cta-secondary" id="heroStudyBtn">📚 Study Guide</button>
-    </div>
-    <div class="hero-credit">Made by the Compiler Design Team · CS Dept</div>
-  </section>
+  <!-- ══ LANDING VIEW ══ -->
+  <div id="landingView">
 
-  <!-- ══ WORKSPACE ══ -->
-  <main class="workspace-section" id="workspaceSection">
-
-    <!-- LEFT: Control Panel -->
-    <aside class="ctrl-panel">
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-icon">📝</span>
-          <span class="panel-title">Grammar</span>
-          <select id="presetSelect" class="preset-select"><option value="">— Presets —</option></select>
-        </div>
-        <div class="panel-body">
-          <textarea id="grammarInput" class="mono-input" rows="8"
-            placeholder="E -> E + T | T&#10;T -> T * F | F&#10;F -> ( E ) | id&#10;&#10;Use 'e' for epsilon&#10;One rule per line"></textarea>
-          <div class="input-hint">Use lowercase <code>e</code> for ε · <code>|</code> for alternatives</div>
+    <!-- ══ HERO ══ -->
+    <section class="hero-section" id="heroSection">
+      <div class="hero-text hero-text-top">
+        <div class="hero-eyebrow">Compiler Design · Interactive Parsing Visualizer</div>
+        <h1 class="hero-title">
+          <span class="word-parser">Parser</span>
+          <span class="word-analyzer">Analyzer</span>
+        </h1>
+        <p class="hero-desc">
+          Explore how a <strong>Parser</strong> splits into <strong>Top-Down</strong> and <strong>Bottom-Up</strong> strategies and their algorithms — step by step.
+        </p>
+        <div class="hero-cta">
+          <a class="cta-btn cta-primary" id="heroStartBtn" href="/workspace" style="text-decoration:none">Open Parser Workspace →</a>
+          <button class="cta-btn cta-secondary" id="heroTryExampleBtn">Try an example</button>
+          <button class="cta-btn cta-secondary" id="heroStudyBtn">Study Guide</button>
         </div>
       </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-icon">📥</span>
-          <span class="panel-title">Input String</span>
-        </div>
-        <div class="panel-body">
-          <input type="text" id="inputString" class="mono-input" placeholder="id + id * id" value="id + id * id"/>
-        </div>
+      <div class="hero3d-wrap">
+        <div id="hero3DContainer"></div>
+        <div class="hero-hint">Click any node to explore · Drag to rotate</div>
+        <div class="hero-scroll-hint">Scroll to explore ↓</div>
       </div>
+    </section>
 
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-icon">⚙️</span>
-          <span class="panel-title">Parsing Method</span>
-        </div>
-        <div class="panel-body">
-          <div class="method-group-label td-label">▲ Top-Down</div>
-          <div class="method-grid">
-            <label class="method-option">
-              <input type="radio" name="method" value="recursive_descent"/>
-              <div class="method-box td-box"><div class="mb-icon">🔄</div><div class="mb-name">Recursive Descent</div><div class="mb-desc">LL, backtracking</div></div>
-            </label>
-            <label class="method-option">
-              <input type="radio" name="method" value="ll1"/>
-              <div class="method-box td-box"><div class="mb-icon">📋</div><div class="mb-name">LL(1)</div><div class="mb-desc">Table-driven</div></div>
-            </label>
-          </div>
-          <div class="method-group-label bu-label">▼ Bottom-Up</div>
-          <div class="method-grid">
-            <label class="method-option">
-              <input type="radio" name="method" value="operator_precedence"/>
-              <div class="method-box bu-box"><div class="mb-icon">⚖️</div><div class="mb-name">Op. Prec.</div><div class="mb-desc">Precedence relations</div></div>
-            </label>
-            <label class="method-option">
-              <input type="radio" name="method" value="lr0"/>
-              <div class="method-box bu-box"><div class="mb-icon">🔵</div><div class="mb-name">LR(0)</div><div class="mb-desc">Item sets, DFA</div></div>
-            </label>
-            <label class="method-option">
-              <input type="radio" name="method" value="slr1" checked/>
-              <div class="method-box bu-box"><div class="mb-icon">🔶</div><div class="mb-name">SLR(1)</div><div class="mb-desc">SLR action table</div></div>
-            </label>
-          </div>
-        </div>
+    <!-- ══ PIPELINE & CAPABILITIES GRID ══ -->
+    <section class="landing-section">
+      <div class="landing-section-head">
+        <span class="landing-kicker">END-TO-END COMPILER PIPELINE</span>
+        <h2 class="landing-h2">From Raw CFG to Live 3D Execution</h2>
+        <p class="landing-sub">Inspect every phase of syntax analysis in one unified, interactive workspace.</p>
       </div>
-
-      <button class="analyze-btn" id="analyzeBtn">
-        <span class="analyze-icon">⚡</span><span>Analyze Grammar</span>
-      </button>
-
-      <!-- ══ CLEAR PARSE VERDICT CARD (Immediately below Analyze button) ══ -->
-      <div class="parse-verdict-card" id="parseVerdictCard" style="display:none">
-        <div class="verdict-status-banner" id="verdictStatusBanner">
-          <div class="vs-badge" id="vsBadge">CAN PARSE: YES</div>
-          <div class="vs-method" id="vsMethod">SLR(1) Parser</div>
+      <div class="capabilities-grid">
+        <div class="cap-card">
+          <div class="cap-icon">🔤</div>
+          <h3 class="cap-title">Grammar Validation &amp; Transformations</h3>
+          <p class="cap-desc">Automatically detects direct &amp; indirect left recursion and common prefixes, showing step-by-step Left Recursion Elimination and Left Factoring.</p>
         </div>
-        <div class="verdict-reason-box" id="vsReason">
-          Grammar satisfies all parser conditions.
+        <div class="cap-card">
+          <div class="cap-icon">📐</div>
+          <h3 class="cap-title">FIRST &amp; FOLLOW Sets + Parsing Tables</h3>
+          <p class="cap-desc">Computes <code>FIRST</code>, <code>FOLLOW</code>, <code>LEADING</code>, and <code>TRAILING</code> sets with expandable rule derivations alongside color-coded <code>LL(1)</code> and <code>ACTION/GOTO</code> tables.</p>
         </div>
-        <div class="verdict-input-row" id="vsInputRow">
-          <div class="vir-header">
-            <span class="vir-icon" id="virIcon">✓</span>
-            <span class="vir-status" id="virStatus">Input Accepted</span>
-            <span class="vir-steps" id="virSteps">8 steps</span>
-          </div>
-          <div class="vir-detail" id="virDetail">The input string was parsed successfully into the start symbol.</div>
+        <div class="cap-card">
+          <div class="cap-icon">🌳</div>
+          <h3 class="cap-title">Step-by-Step Trace, Parse Tree &amp; DFA</h3>
+          <p class="cap-desc">Synchronized playback highlights the active stack, table cell, interactive 3D/SVG parse tree (with <code>.svg</code> &amp; <code>.dot</code> export), and LR item-set DFA.</p>
         </div>
-        <div class="verdict-rec-box" id="vsRecBox" style="display:none">
-          <div class="vrb-title">💡 Viva Recommendation:</div>
-          <div class="vrb-text" id="vrbText"></div>
-          <button class="vrb-switch-btn" id="vrbSwitchBtn" type="button">Switch to SLR(1) &amp; Re-Analyze</button>
-        </div>
-        <button class="verdict-listen-btn" id="verdictListenBtn" type="button">
-          <span class="vlb-icon">🔊</span><span class="vlb-text">Listen to Verdict</span>
-        </button>
-      </div>
-
-      <div class="panel" id="compatPanel" style="display:none">
-        <div class="panel-header">
-          <span class="panel-icon">📊</span><span class="panel-title">Parser Compatibility</span>
-        </div>
-        <div class="panel-body"><div class="compat-grid" id="compatGrid"></div></div>
-      </div>
-
-      <div id="statusBox" class="status-box" style="display:none"></div>
-    </aside>
-
-    <!-- RIGHT: Results -->
-    <section class="results-panel">
-      <div class="results-welcome" id="resultsWelcome">
-        <div class="welcome-3d" id="welcome3d"></div>
-        <div class="welcome-text">
-          <div class="welcome-title">Ready to Parse</div>
-          <div class="welcome-sub">Enter a grammar and click <strong>Analyze Grammar</strong> to see live visualizations</div>
-        </div>
-      </div>
-
-      <div class="results-tabs" id="resultsTabs" style="display:none">
-        <div class="tabs-nav">
-          <button class="tab-btn active" data-tab="grammar">🔤 Grammar</button>
-          <button class="tab-btn" data-tab="sets">📐 Sets</button>
-          <button class="tab-btn" data-tab="tables">📋 Tables</button>
-          <button class="tab-btn" data-tab="trace">▶️ Trace</button>
-          <button class="tab-btn" data-tab="tree">🌳 Tree</button>
-          <button class="tab-btn" data-tab="dfa">🗺️ DFA</button>
-          <button class="tab-btn" data-tab="report">📄 Report</button>
-        </div>
-
-        <div class="tabs-content">
-
-          <!-- GRAMMAR -->
-          <div class="tab-pane active" data-tab="grammar">
-            <div class="live-parse-canvas"><canvas id="animGrammar"></canvas></div>
-            <div class="tab-section">
-              <div class="section-title">Grammar Check &amp; Transformations</div>
-              <div id="grammarCheckOut"></div>
-            </div>
-          </div>
-
-          <!-- SETS -->
-          <div class="tab-pane" data-tab="sets">
-            <div class="live-parse-canvas"><canvas id="animSets"></canvas></div>
-            <div class="tab-section">
-              <div class="section-title">FIRST &amp; FOLLOW Sets</div>
-              <div id="setsOut"></div>
-            </div>
-          </div>
-
-          <!-- TABLES -->
-          <div class="tab-pane" data-tab="tables">
-            <div class="live-parse-canvas"><canvas id="animTables"></canvas></div>
-            <div class="tab-section">
-              <div class="section-title">Parsing Tables</div>
-              <div id="tablesOut"></div>
-            </div>
-          </div>
-
-          <!-- TRACE -->
-          <div class="tab-pane" data-tab="trace">
-            <!-- BIG live stack visualizer (actual grammar data with POPPED + PUSHED states) -->
-            <div class="stack-viz-container">
-              <div class="stack-viz-panel">
-                <div class="stack-viz-label">STACK <span class="sv-sub">(Top ↑ · Popped Shown)</span></div>
-                <div class="stack-viz-stage" id="stackVizStage"></div>
-              </div>
-              <div class="stack-action-panel" id="stackActionPanel">
-                <div class="sa-label" id="saStepBadge">ACTION</div>
-                <div class="sa-text" id="saText">—</div>
-                <div class="sa-ops-row" id="saOpsRow"></div>
-              </div>
-              <div class="stack-viz-panel">
-                <div class="stack-viz-label">REMAINING INPUT</div>
-                <div class="input-token-row" id="inputTokenRow"></div>
-              </div>
-            </div>
-            <div class="tab-section">
-              <div class="section-title">Step-by-Step Trace</div>
-              <div class="player-bar">
-                <button class="player-btn" id="traceFirst" title="First step">⏮</button>
-                <button class="player-btn" id="tracePrev" title="Previous step">◀</button>
-                <span class="player-pos" id="tracePos">0 / 0</span>
-                <button class="player-btn" id="traceNext" title="Next step">▶</button>
-                <button class="player-btn" id="traceLast" title="Last step">⏭</button>
-                <button class="player-btn" id="tracePlay">▶️ Play</button>
-                <button class="player-btn" id="traceReset">↺ Reset</button>
-                <div class="speed-control" title="Visualizer animation speed">
-                  <span class="speed-label">⚡ Speed:</span>
-                  <button class="speed-btn" data-speed="0.5">0.5×</button>
-                  <button class="speed-btn active" data-speed="1">1×</button>
-                  <button class="speed-btn" data-speed="1.5">1.5×</button>
-                  <button class="speed-btn" data-speed="2">2×</button>
-                </div>
-                <button class="player-btn" id="traceDownload">⬇️ CSV</button>
-              </div>
-              <div id="traceTable" class="trace-table-wrap"></div>
-            </div>
-          </div>
-
-          <!-- TREE -->
-          <div class="tab-pane" data-tab="tree">
-            <div class="tab-section">
-              <div class="section-title">
-                <span>Parse Tree (Live Construction)</span>
-                <div class="view-toggle">
-                  <div class="speed-control speed-compact" title="Tree build speed">
-                    <span class="speed-label">⚡</span>
-                    <button class="speed-btn" data-speed="0.5">0.5×</button>
-                    <button class="speed-btn active" data-speed="1">1×</button>
-                    <button class="speed-btn" data-speed="1.5">1.5×</button>
-                    <button class="speed-btn" data-speed="2">2×</button>
-                  </div>
-                  <button class="vtgl-btn" id="treeReplayBtn">↺ Replay Build</button>
-                  <button class="vtgl-btn active" id="tree3dBtn">3D</button>
-                  <button class="vtgl-btn" id="tree2dBtn">2D</button>
-                </div>
-              </div>
-              <div class="viz-canvas-wrap">
-                <div class="viz-status-pill" id="treeBuildStatus">Drag to rotate · Scroll to zoom</div>
-                <div id="treeViz3d" class="viz-canvas-box"></div>
-              </div>
-              <div id="treeViz2d" class="viz-2d-fallback" style="display:none"></div>
-            </div>
-          </div>
-
-          <!-- DFA -->
-          <div class="tab-pane" data-tab="dfa">
-            <div class="tab-section">
-              <div class="section-title">
-                <span>LR State Diagram (Live Construction)</span>
-                <div class="view-toggle">
-                  <div class="speed-control speed-compact" title="DFA build speed">
-                    <span class="speed-label">⚡</span>
-                    <button class="speed-btn" data-speed="0.5">0.5×</button>
-                    <button class="speed-btn active" data-speed="1">1×</button>
-                    <button class="speed-btn" data-speed="1.5">1.5×</button>
-                    <button class="speed-btn" data-speed="2">2×</button>
-                  </div>
-                  <button class="vtgl-btn" id="dfaReplayBtn">↺ Replay Build</button>
-                  <button class="vtgl-btn active" id="dfa3dBtn">3D</button>
-                  <button class="vtgl-btn" id="dfa2dBtn">2D</button>
-                </div>
-              </div>
-              <div class="dfa-layout">
-                <div class="viz-canvas-wrap">
-                  <div class="viz-status-pill" id="dfaBuildStatus">Click a state to inspect · Drag to rotate · Scroll to zoom</div>
-                  <div id="dfaViz3d" class="viz-canvas-box"></div>
-                  <div id="dfaViz2d" class="viz-2d-fallback" style="display:none"></div>
-                </div>
-                <div class="state-inspector" id="dfaStateInspector">
-                  <div class="si-title">LR Item Sets</div>
-                  <div class="si-hint">Click any 3D state node (I0, I1, …) or browse states below:</div>
-                  <div id="dfaItemsList"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- REPORT -->
-          <div class="tab-pane" data-tab="report">
-            <div class="tab-section">
-              <div class="section-title">Analysis Report</div>
-              <div id="reportOut"></div>
-            </div>
-          </div>
-
+        <div class="cap-card">
+          <div class="cap-icon">⚖️</div>
+          <h3 class="cap-title">Conflict Detection &amp; All-Parsers Matrix</h3>
+          <p class="cap-desc">Pinpoints <code>FIRST/FIRST</code>, <code>Shift/Reduce</code>, and <code>Reduce/Reduce</code> collisions and benchmarks all 7 parsers side-by-side.</p>
         </div>
       </div>
     </section>
-  </main>
+
+    <!-- ══ ONE-CLICK SAMPLE SCENARIOS ══ -->
+    <section class="landing-section">
+      <div class="landing-section-head">
+        <span class="landing-kicker">INSTANT LAUNCH</span>
+        <h2 class="landing-h2">Try a Sample Scenario</h2>
+        <p class="landing-sub">Jump straight into the analyzer with a pre-configured grammar, input string, and parser.</p>
+      </div>
+      <div class="scenarios-grid">
+        <button class="scenario-card" type="button" data-scenario="expr_prec">
+          <div class="sc-top">
+            <span class="sc-badge sc-bu">SLR(1)</span>
+            <span class="sc-arrow">Launch →</span>
+          </div>
+          <div class="sc-title">Expression Precedence</div>
+          <div class="sc-grammar">E → E + T | T · T → T * F | F</div>
+          <div class="sc-input">Input: <code>id + id * id</code></div>
+        </button>
+
+        <button class="scenario-card" type="button" data-scenario="ll1_pred">
+          <div class="sc-top">
+            <span class="sc-badge sc-td">LL(1)</span>
+            <span class="sc-arrow">Launch →</span>
+          </div>
+          <div class="sc-title">LL(1) Predictive Parsing</div>
+          <div class="sc-grammar">E → T E' · E' → + T E' | ε</div>
+          <div class="sc-input">Input: <code>id + id * id</code></div>
+        </button>
+
+        <button class="scenario-card" type="button" data-scenario="slr_lalr">
+          <div class="sc-top">
+            <span class="sc-badge sc-bu">LALR(1)</span>
+            <span class="sc-arrow">Launch →</span>
+          </div>
+          <div class="sc-title">SLR vs. LALR Conflict</div>
+          <div class="sc-grammar">S → L = R | R · L → * R | id</div>
+          <div class="sc-input">Input: <code>id = * id</code></div>
+        </button>
+
+        <button class="scenario-card" type="button" data-scenario="invalid_diag">
+          <div class="sc-top">
+            <span class="sc-badge sc-err">CLR(1)</span>
+            <span class="sc-arrow">Launch →</span>
+          </div>
+          <div class="sc-title">Invalid Syntax Diagnostic</div>
+          <div class="sc-grammar">E → E + T | T · F → ( E ) | id</div>
+          <div class="sc-input">Input: <code>id + * id</code></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ══ CLEAN FOOTER ══ -->
+    <footer class="landing-footer">
+      <div class="lf-inner">
+        <div class="lf-brand">
+          <div class="lf-title">⟨/⟩ Parser Analyzer</div>
+          <p class="lf-desc">Interactive 3D compiler-design visualizer supporting Top-Down (Recursive Descent, LL(1)) and Bottom-Up (Operator Precedence, LR(0), SLR(1), LALR(1), CLR(1)) parsing.</p>
+        </div>
+        <div class="lf-links">
+          <a class="lf-link-btn" id="footerStartBtn" href="/workspace" style="text-decoration:none">Open Parser Workspace →</a>
+          <button class="lf-link-btn lf-link-sec" id="footerStudyBtn" type="button">📚 Study Guide</button>
+        </div>
+      </div>
+      <div class="lf-credit" style="text-align:left">Made by the Compiler Design Team · CS Dept</div>
+    </footer>
+
+  </div><!-- /landingView -->
 </div><!-- /pageMain -->
 
 <!-- ══ INSPECTOR CARD ══ -->

@@ -273,27 +273,36 @@ class LREngine:
         self._find_conflicts(self.lr0_action, self.lr0_conflicts, "LR(0)")
         self._find_conflicts(self.slr1_action, self.slr1_conflicts, "SLR(1)")
 
+    def _format_action_desc(self, act: str) -> str:
+        if act.startswith("s"):
+            return f"shift to I{act[1:]}"
+        if act.startswith("r"):
+            try:
+                p_idx = int(act[1:]) - 1
+                prod = self.grammar.productions[p_idx]
+                return f"reduce {prod.to_string()} ({act})"
+            except (ValueError, IndexError):
+                return f"reduce {act}"
+        if act == "acc":
+            return "accept"
+        return act
+
     def _find_conflicts(self, action_table: Dict, conflict_list: List, parser_type: str):
         for (s, term), actions in action_table.items():
             if len(actions) > 1:
                 shifts = [a for a in actions if a.startswith("s")]
                 reduces = [a for a in actions if a.startswith("r")]
+                desc_str = " vs ".join(self._format_action_desc(a) for a in actions)
 
                 if shifts and reduces:
                     c_type = "Shift/Reduce Conflict"
-                    reason = (
-                        f"State I{s} on terminal '{term}' has both shift ({', '.join(shifts)}) "
-                        f"and reduce ({', '.join(reduces)}). Parser cannot decide whether to shift or reduce."
-                    )
+                    reason = f"State I{s}, symbol '{term}': {desc_str}."
                 elif len(reduces) > 1:
                     c_type = "Reduce/Reduce Conflict"
-                    reason = (
-                        f"State I{s} on terminal '{term}' has multiple reduce actions ({', '.join(reduces)}). "
-                        f"Ambiguous grammar or not {parser_type}."
-                    )
+                    reason = f"State I{s}, symbol '{term}': {desc_str}."
                 else:
                     c_type = "Multiple Action Conflict"
-                    reason = f"Multiple actions {actions} in state I{s} on token '{term}'."
+                    reason = f"State I{s}, symbol '{term}': {desc_str}."
 
                 conflict_list.append({
                     "state": s,

@@ -32,11 +32,18 @@ class OperatorPrecedenceEngine:
         An operator grammar satisfies:
         1. No ε-productions: A -> ε is illegal.
         2. No two adjacent non-terminals on the RHS: A -> ... B C ... is illegal.
+        3. No two different productions share an identical RHS (ambiguous reduction).
+        4. No ambiguous unit productions (multiple unit rules for one head or unit cycles).
         """
         issues = []
+        rhs_map: Dict[Tuple[str, ...], List[Production]] = {}
+        unit_by_head: Dict[str, List[Production]] = {}
+        unit_edges: Dict[str, Set[str]] = {}
+
         for p in self.grammar.productions:
             if p.is_epsilon:
                 issues.append(f"Contains ε-production '{p.to_string()}', forbidden in Operator Grammars.")
+                continue
 
             body = p.body
             for i in range(len(body) - 1):
@@ -44,6 +51,47 @@ class OperatorPrecedenceEngine:
                     issues.append(
                         f"Production '{p.to_string()}' contains adjacent non-terminals '{body[i]}' and '{body[i+1]}'."
                     )
+
+            rhs_key = tuple(body)
+            rhs_map.setdefault(rhs_key, []).append(p)
+
+            if len(body) == 1 and body[0] in self.grammar.non_terminals:
+                unit_by_head.setdefault(p.head, []).append(p)
+                unit_edges.setdefault(p.head, set()).add(body[0])
+
+        # Check identical RHS across different productions
+        for rhs_key, prods in rhs_map.items():
+            if len(prods) > 1:
+                p1, p2 = prods[0], prods[1]
+                issues.append(
+                    f"Productions '{p1.to_string()}' and '{p2.to_string()}' have identical right-hand sides, "
+                    f"so the parser cannot decide which one to reduce by."
+                )
+
+        # Check ambiguous multiple unit productions for the same non-terminal
+        for head, u_prods in unit_by_head.items():
+            if len(u_prods) > 1:
+                rules_str = ", ".join(f"'{p.to_string()}'" for p in u_prods)
+                issues.append(
+                    f"Non-terminal '{head}' has multiple unit productions ({rules_str}), "
+                    f"making handle reduction ambiguous."
+                )
+
+        # Check unit-production cycles (A ->+ A)
+        for start_nt in unit_edges:
+            visited: Set[str] = set()
+            stack = list(unit_edges.get(start_nt, ()))
+            while stack:
+                curr = stack.pop()
+                if curr == start_nt:
+                    issues.append(
+                        f"Unit-production cycle involving '{start_nt}' makes handle reduction ambiguous."
+                    )
+                    break
+                if curr not in visited:
+                    visited.add(curr)
+                    stack.extend(unit_edges.get(curr, ()))
+
         return (len(issues) == 0, issues)
 
     def _compute_leading(self):

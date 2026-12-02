@@ -22,17 +22,15 @@ class Production:
     """
     def __init__(self, head: str, body: List[str]):
         self.head = head.strip()
-        # Normalize epsilon symbols in body
+        raw_tokens = [sym.strip() for sym in body if sym.strip()]
         normalized_body = []
-        for sym in body:
-            s = sym.strip()
-            if not s:
-                continue
-            # Exactly match lowercase 'e', or case-insensitive for explicit words
-            if s == "e" or s in ("ε", "λ") or s.lower() in ("eps", "epsilon", "lambda"):
+        for sym in raw_tokens:
+            # Lowercase 'e' alone on the RHS (e.g. "A -> e") means epsilon;
+            # in a multi-token RHS (e.g. "S -> i S e S" or "S -> a B e"), 'e' is a terminal.
+            if (sym == "e" and len(raw_tokens) == 1) or sym in ("ε", "λ") or sym.lower() in ("eps", "epsilon", "lambda"):
                 normalized_body.append(EPSILON)
             else:
-                normalized_body.append(s)
+                normalized_body.append(sym)
         self.body = normalized_body if normalized_body else [EPSILON]
 
     @property
@@ -180,6 +178,23 @@ class Grammar:
             i += 1
 
         return tokens
+
+    def validate_input_tokens(self, text: str) -> Tuple[List[str], List[Dict]]:
+        """
+        Tokenizes text and validates every token against grammar terminals.
+        Returns (tokens, unknown_tokens_list).
+        """
+        tokens = self.tokenize_input(text)
+        term_set = set(self.terminals)
+        unknown = []
+        for idx, tok in enumerate(tokens):
+            if tok not in term_set:
+                unknown.append({
+                    "index": idx,
+                    "token": tok,
+                    "message": f"Unknown token '{tok}' at index {idx}. Expected one of: {', '.join(self.terminals)}"
+                })
+        return tokens, unknown
 
 
 def parse_grammar_text(text: str) -> Grammar:

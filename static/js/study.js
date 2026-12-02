@@ -310,7 +310,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       grammar: 'A -> A a | b',
       placeholder: "e.g. A' -> a A' | e",
       checkType: 'exact_norm',
-      acceptedAnswers: ["a'->aa'|e", "a'->e|aa'", "aa'|e", "e|aa'"],
+      acceptedAnswers: ["A'->aA'|e", "A'->e|aA'", "aA'|e", "e|aA'"],
       hint: 'Recall the formula: A -> A α | β becomes A -> β A\' and A\' -> α A\' | e. Here α = a and β = b.',
       solution: "A  -> b A'\nA' -> a A' | e\nEach occurrence of left-recursive α = 'a' moves to right-recursive A' -> a A' | e."
     },
@@ -320,7 +320,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       grammar: 'S -> i E t S | i E t S e S',
       placeholder: "e.g. S -> i E t S S'",
       checkType: 'exact_norm',
-      acceptedAnswers: ["s->ietss'", "ietss'", "iets"],
+      acceptedAnswers: ["S->iEtSS'", "iEtSS'", "iEtS"],
       hint: 'Both alternatives begin with the exact same 4 symbols: "i E t S". Factor them out followed by S\'.',
       solution: "S  -> i E t S S'\nS' -> e S | e (epsilon)\nFactoring out 'i E t S' eliminates the common prefix."
     },
@@ -346,7 +346,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       grammar: "E  -> T E'\nE' -> + T E' | e\nT  -> id",
       placeholder: "e.g. E' -> + T E'",
       checkType: 'exact_norm',
-      acceptedAnswers: ["e'->+te'", "+te'"],
+      acceptedAnswers: ["E'->+TE'", "+TE'"],
       hint: 'Check which alternative of E\' has "+" in its FIRST set.',
       solution: "M[E', +] = E' -> + T E'\nBecause '+' ∈ FIRST(+ T E'), we place E' -> + T E' in row E', column '+'."
     },
@@ -356,7 +356,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       grammar: "E  -> T E'\nE' -> + T E' | e\nT  -> id",
       placeholder: "e.g. E' -> e",
       checkType: 'exact_norm',
-      acceptedAnswers: ["e'->e", "e'->ε", "e", "ε"],
+      acceptedAnswers: ["E'->e", "E'->ε", "e", "ε"],
       hint: 'Since E\' -> e derives epsilon, place E\' -> e in every terminal in FOLLOW(E\').',
       solution: "M[E', $] = E' -> e\nBecause ε ∈ FIRST(e) and $ ∈ FOLLOW(E'), E' -> e is placed in M[E', $]."
     },
@@ -417,8 +417,8 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       q: 'State I0 has item "E\' -> . E" and "E -> . E + T". Write the kernel items of GOTO(I0, E) (separated by comma or semicolon).',
       grammar: "E' -> E\nE  -> E + T | T",
       placeholder: "e.g. E' -> E ., E -> E . + T",
-      checkType: 'contains_all',
-      requiredParts: ["e'->e.", "e->e.+t"],
+      checkType: 'item_set',
+      requiredParts: ["E'->E.", "E->E.+T"],
       hint: 'Move the dot "." one position to the right past E in every item that has ". E".',
       solution: "GOTO(I0, E) kernel items:\n• E' -> E .\n• E  -> E . + T\nMoving the dot past E shifts it to the end of E' -> E and before '+' in E -> E + T."
     },
@@ -427,8 +427,8 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       q: 'Suppose an LR state contains BOTH "E -> T ." and "T -> T . * F". What kind of LR(0) conflict is this? (e.g. Shift/Reduce or Reduce/Reduce)',
       grammar: 'State I2:\n  E -> T .\n  T -> T . * F',
       placeholder: 'e.g. Shift/Reduce',
-      checkType: 'exact_norm',
-      acceptedAnswers: ['shift/reduce', 'shift-reduce', 'shiftreduce', 's/r', 'sr', 'shift/reduceconflict'],
+      checkType: 'conflict',
+      acceptedAnswers: ['shift/reduce', 'shift-reduce', 'shift reduce', 's/r', 'sr', 'shift/reduce conflict'],
       hint: 'One item has the dot at the end (Reduce) and the other has the dot before terminal "*" (Shift).',
       solution: 'Shift/Reduce Conflict!\n• E -> T . wants to REDUCE, while T -> T . * F wants to SHIFT "*".\n• SLR(1) resolves it because "*" ∉ FOLLOW(E) = { $, +, ) }!'
     }
@@ -531,9 +531,12 @@ E → E + T ·    ← dot at end → REDUCE</pre>
       useBtn.textContent = `Analyze with ${note.title} →`;
       useBtn.onclick = () => {
         const radio = document.querySelector(`input[name="method"][value="${note.useMethod}"]`);
-        if (radio) radio.checked = true;
-        closeStudy();
-        document.getElementById('workspaceSection').scrollIntoView({ behavior: 'smooth' });
+        if (radio) {
+          radio.checked = true;
+          closeStudy();
+        } else if (window.openWorkspace) {
+          window.openWorkspace({ m: note.useMethod });
+        }
       };
     }
 
@@ -596,13 +599,28 @@ E → E + T ·    ← dot at end → REDUCE</pre>
 
   function normStr(s) {
     return String(s || '')
-      .toLowerCase()
-      .replace(/→/g, '->')
-      .replace(/·/g, '.')
+      .trim()
+      .replace(/→|=>/g, '->')
+      .replace(/[·•]/g, '.')
       .replace(/ε/g, 'e')
-      .replace(/epsilon/g, 'e')
+      .replace(/\bepsilon\b/gi, 'e')
       .replace(/[′’`]/g, "'")
       .replace(/\s+/g, '');
+  }
+
+  function normConflict(s) {
+    return String(s || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\bconflict\b/g, '')
+      .replace(/[^a-z]/g, '');
+  }
+
+  function splitItems(s) {
+    return String(s || '')
+      .split(/[,;\n]+/)
+      .map(part => normStr(part))
+      .filter(Boolean);
   }
 
   function checkPracticeAnswer(q, rawInput) {
@@ -622,6 +640,21 @@ E → E + T ·    ← dot at end → REDUCE</pre>
         if (!userSet.has(item)) return false;
       }
       return true;
+    }
+
+    if (q.checkType === 'item_set') {
+      const userSet = new Set(splitItems(cleaned));
+      const expSet  = new Set(q.requiredParts.map(t => normStr(t)));
+      if (userSet.size !== expSet.size) return false;
+      for (const item of expSet) {
+        if (!userSet.has(item)) return false;
+      }
+      return true;
+    }
+
+    if (q.checkType === 'conflict') {
+      const u = normConflict(cleaned);
+      return q.acceptedAnswers.some(ans => normConflict(ans) === u);
     }
 
     if (q.checkType === 'exact_norm') {
@@ -805,6 +838,7 @@ E → E + T ·    ← dot at end → REDUCE</pre>
     if (window.VoiceSystem) window.VoiceSystem.stop();
     document.getElementById('studyPage').style.display = 'none';
     document.getElementById('pageMain').style.display  = 'block';
+    if (window.ensureVisibleView) window.ensureVisibleView();
   }
 
   function openStudy() {
@@ -813,7 +847,12 @@ E → E + T ·    ← dot at end → REDUCE</pre>
     init();
   }
 
-  return { init, retakeQuiz, openStudy, closeStudy };
+  return { init, retakeQuiz, openStudy, closeStudy, checkPracticeAnswer, QUESTIONS };
 })();
 
-window.StudyModule = StudyModule;
+if (typeof window !== 'undefined') {
+  window.StudyModule = StudyModule;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = StudyModule;
+}

@@ -197,17 +197,17 @@ class BackgroundScene {
     this.scene.add(this._particles);
     this._origPos = pos.slice();
 
-    // 2. Floating 3D Balls (glossy spheres + soft halo + spinning orbital ring)
+    // 2. Floating 3D Balls (pushed to outer left/right margins, clear of hero text)
     const ballSpecs = [
-      { pos: [-78,  34, -22], r: 3.6, ci: 0 },
-      { pos: [ 72, -26, -18], r: 4.2, ci: 2 },
-      { pos: [-54, -42,   5], r: 3.0, ci: 1 },
-      { pos: [ 86,  38, -32], r: 3.4, ci: 3 },
-      { pos: [-96,  -6, -38], r: 4.6, ci: 4 },
-      { pos: [ 34,  48, -44], r: 3.2, ci: 5 },
-      { pos: [ -8, -56, -28], r: 3.8, ci: 0 },
-      { pos: [ 54,  12, -52], r: 2.8, ci: 1 },
-      { pos: [-32,  52, -40], r: 2.6, ci: 2 },
+      { pos: [-86,  34, -22], r: 3.6, ci: 0 },
+      { pos: [ 84, -26, -18], r: 4.2, ci: 2 },
+      { pos: [-72, -42,   5], r: 3.0, ci: 1 },
+      { pos: [ 92,  38, -32], r: 3.4, ci: 3 },
+      { pos: [-98,  -6, -38], r: 4.6, ci: 4 },
+      { pos: [ 74,  48, -44], r: 3.2, ci: 5 },
+      { pos: [-80,  52, -28], r: 3.0, ci: 0 },
+      { pos: [ 78,  12, -52], r: 2.8, ci: 1 },
+      { pos: [-68,  52, -40], r: 2.6, ci: 2 },
       { pos: [ 98, -46, -42], r: 3.5, ci: 3 }
     ];
     ballSpecs.forEach((bs, i) => {
@@ -247,12 +247,12 @@ class BackgroundScene {
       this._floatBalls.push(sphere);
     });
 
-    // 3. Floating 3D Geometric Wireframe Shapes (Icosahedrons & Octahedrons — look awesome in Daylight & Dark!)
+    // 3. Floating 3D Geometric Wireframe Shapes (outer margins, clear of hero text)
     const shapeSpecs = [
-      { type: 'ico', pos: [-68,  14, -46], r: 5.5, ci: 1 },
-      { type: 'oct', pos: [ 64,  28, -48], r: 4.8, ci: 0 },
-      { type: 'ico', pos: [ 42, -48, -36], r: 5.0, ci: 2 },
-      { type: 'oct', pos: [-26,  36, -54], r: 4.2, ci: 3 }
+      { type: 'ico', pos: [-82,  14, -46], r: 5.5, ci: 1 },
+      { type: 'oct', pos: [ 80,  28, -48], r: 4.8, ci: 0 },
+      { type: 'ico', pos: [ 76, -48, -36], r: 5.0, ci: 2 },
+      { type: 'oct', pos: [-74,  36, -54], r: 4.2, ci: 3 }
     ];
     shapeSpecs.forEach((ss, i) => {
       const geoS = ss.type === 'ico'
@@ -300,8 +300,8 @@ class BackgroundScene {
         colAttr.setXYZ(i, c.r, c.g, c.b);
       }
       colAttr.needsUpdate = true;
-      this._particles.material.opacity = light ? 0.58 : 0.52;
-      this._particles.material.size = light ? 1.05 : 0.75;
+      this._particles.material.opacity = light ? 0.22 : 0.52;
+      this._particles.material.size = light ? 0.9 : 0.75;
     }
 
     // Update floating 3D balls
@@ -309,19 +309,19 @@ class BackgroundScene {
       const hex = pal[ball.userData.ci % pal.length];
       ball.material.color.setHex(hex);
       ball.material.emissive.setHex(hex);
-      ball.material.emissiveIntensity = light ? 0.16 : 0.35;
-      ball.material.opacity = light ? 0.68 : 0.78;
+      ball.material.emissiveIntensity = light ? 0.14 : 0.35;
+      ball.material.opacity = light ? 0.22 : 0.78;
       ball.userData.halo.material.color.setHex(hex);
-      ball.userData.halo.material.opacity = light ? 0.12 : 0.15;
+      ball.userData.halo.material.opacity = light ? 0.06 : 0.15;
       ball.userData.ring.material.color.setHex(hex);
-      ball.userData.ring.material.opacity = light ? 0.5 : 0.42;
+      ball.userData.ring.material.opacity = light ? 0.22 : 0.42;
     });
 
     // Update 3D wireframe polyhedra
     this._floatShapes.forEach(s => {
       const hex = pal[s.userData.ci % pal.length];
       s.material.color.setHex(hex);
-      s.material.opacity = light ? 0.28 : 0.22;
+      s.material.opacity = light ? 0.14 : 0.22;
     });
 
     // Update lines & grid
@@ -337,7 +337,8 @@ class BackgroundScene {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
-    const t = this.clock.getElapsedTime();
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = reduced ? 0 : this.clock.getElapsedTime();
     this._camAngle += 0.00035;
     this.camera.position.x = Math.sin(this._camAngle) * 10;
     this.camera.position.y = Math.cos(this._camAngle * 0.6) * 5;
@@ -408,17 +409,16 @@ class HeroConstellation {
 
     this.scene  = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 500);
-    this.camera.position.set(0, 1, 54);
     this.clock  = new THREE.Clock();
 
     this._rotY = 0;
     this._targetRotY = 0;
-    this._rotX = 0.08;
-    this._targetRotX = 0.08;
-    this._zoom = 54;
-    this._targetZoom = 54;
-    this._lookTarget = new THREE.Vector3(0, 0, 0);
-    this._currentLook = new THREE.Vector3(0, 0, 0);
+    this._rotX = 0.06;
+    this._targetRotX = 0.06;
+    this._lookTarget = new THREE.Vector3(1.2, 0.5, 0);
+    this._currentLook = new THREE.Vector3(1.2, 0.5, 0);
+    this._fitCamera();
+    this.camera.position.set(2.5, -1.0, this._zoom);
 
     this._graphGroup = new THREE.Group();
     this.scene.add(this._graphGroup);
@@ -440,77 +440,107 @@ class HeroConstellation {
     window.addEventListener('resize', () => this._onResize());
   }
 
+  _fitCamera() {
+    const W = (this.container && this.container.clientWidth) || 920;
+    const H = (this.container && this.container.clientHeight) || 500;
+    const aspect = W / Math.max(H, 1);
+    const fovRad = (46 * Math.PI) / 180;
+    const graphW = 88;
+    const graphH = 48;
+    const distH = (graphH / 2) / Math.tan(fovRad / 2);
+    const distW = (graphW / 2) / (Math.tan(fovRad / 2) * aspect);
+    const fitZoom = Math.max(distH, distW, 54) * 1.12;
+    this._zoom = fitZoom;
+    this._targetZoom = fitZoom;
+  }
+
   _graphSpec() {
     return {
       nodes: [
-        // Level 0: Root
+        // Level 0: Root (Brand Purple)
         {
-          id: 'parser', level: 0, radius: 2.8,
+          id: 'parser', level: 0, radius: 2.4,
           label: ['PARSER', 'Syntax Analysis'],
-          pos: [0, 12.5, 0], color: 0xbf00ff, hex: '#d580ff', group: 'root',
+          pos: [2.0, 12.5, 0], color: 0x7c3aed, hex: '#7c3aed', group: 'root',
           desc: 'A Parser checks whether a token stream follows the grammar rules and builds a Parse Tree. Parsers divide into two main families: Top-Down and Bottom-Up.'
         },
-        // Level 1: Two Main Types
+        // Level 1: Two Main Types (Cyan Top-Down, Amber Bottom-Up)
         {
-          id: 'topdown', level: 1, radius: 2.3,
+          id: 'topdown', level: 1, radius: 2.0,
           label: ['TOP-DOWN', 'Root → Leaves (LL)'],
-          pos: [-15.5, 1.5, 1.5], color: 0x00ffe7, hex: '#00ffe7', group: 'td',
+          pos: [-18.5, 3.0, 0.8], color: 0x06b6d4, hex: '#0284c7', group: 'td',
           desc: 'Top-Down parsers start from the Start Symbol and expand productions downward to match the input tokens left-to-right (Leftmost Derivation).',
           method: 'll1'
         },
         {
-          id: 'bottomup', level: 1, radius: 2.3,
+          id: 'bottomup', level: 1, radius: 2.0,
           label: ['BOTTOM-UP', 'Leaves → Root (LR)'],
-          pos: [15.5, 1.5, -1.5], color: 0xffaa00, hex: '#ffaa00', group: 'bu',
+          pos: [17.5, 3.0, -0.8], color: 0xd97706, hex: '#d97706', group: 'bu',
           desc: 'Bottom-Up parsers start from input tokens and shift/reduce handles upward until reaching the Start Symbol (Reverse Rightmost Derivation).',
           method: 'slr1'
         },
         // Level 2: Top-Down Algorithms
         {
-          id: 'rd', level: 2, radius: 1.9,
-          label: ['Recursive Descent', 'Function per NT'],
-          pos: [-23.5, -10.5, 3.0], color: 0x00ffe7, hex: '#00ffe7', group: 'td',
+          id: 'rd', level: 2, radius: 1.65,
+          label: ['Recursive Descent', 'Call-stack, backtrack'],
+          pos: [-26.5, -6.0, 1.5], color: 0x06b6d4, hex: '#0284c7', group: 'td',
           desc: 'Each non-terminal gets its own recursive function. Requires eliminating left recursion first. Can backtrack when alternatives fail.',
           method: 'recursive_descent'
         },
         {
-          id: 'll1', level: 2, radius: 1.9,
+          id: 'll1', level: 2, radius: 1.65,
           label: ['LL(1)', 'FIRST & FOLLOW Table'],
-          pos: [-7.5, -10.5, 3.0], color: 0x00d4ff, hex: '#38e8ff', group: 'td',
+          pos: [-11.5, -15.5, 1.5], color: 0x06b6d4, hex: '#0284c7', group: 'td',
           desc: 'Deterministic table-driven top-down parser using 1 lookahead token, FIRST/FOLLOW sets, and an explicit symbol stack with zero backtracking.',
           method: 'll1'
         },
-        // Level 2: Bottom-Up Algorithms
+        // Level 2: Bottom-Up Algorithms (wide spacing & deep vertical stagger so zero labels overlap)
         {
-          id: 'op', level: 2, radius: 1.9,
-          label: ['Operator Prec.', 'LEADING & TRAILING'],
-          pos: [5.5, -10.5, -1.5], color: 0xffaa00, hex: '#ffbb33', group: 'bu',
-          desc: 'Shift-reduce parser for operator grammars using LEADING/TRAILING sets and precedence relations (⋖ ≐ ⋗).',
+          id: 'op', level: 2, radius: 1.65,
+          label: ['Op. Precedence', 'LEADING & TRAILING'],
+          pos: [1.5, -6.0, -0.8], color: 0xd97706, hex: '#d97706', group: 'bu',
+          desc: 'Shift-reduce parser for operator grammars using LEADING/TRAILING sets and precedence relations.',
           method: 'operator_precedence'
         },
         {
-          id: 'lr0', level: 2, radius: 1.9,
+          id: 'lr0', level: 2, radius: 1.65,
           label: ['LR(0)', 'Canonical Item DFA'],
-          pos: [16.5, -10.5, 1.0], color: 0xff8800, hex: '#ff9922', group: 'bu',
-          desc: 'Builds canonical LR(0) item sets and a DFA via CLOSURE and GOTO. Reduces without lookahead, often showing shift/reduce conflicts.',
+          pos: [9.5, -16.5, 0.8], color: 0xd97706, hex: '#d97706', group: 'bu',
+          desc: 'Builds canonical LR(0) item sets and a DFA via CLOSURE and GOTO. Reduces without lookahead.',
           method: 'lr0'
         },
         {
-          id: 'slr', level: 2, radius: 1.9,
+          id: 'slr', level: 2, radius: 1.65,
           label: ['SLR(1)', 'LR(0) + FOLLOW'],
-          pos: [27.5, -10.5, -1.5], color: 0xffcc44, hex: '#ffd566', group: 'bu',
-          desc: 'Simple LR(1): uses the LR(0) DFA but restricts reduce actions to tokens in FOLLOW(A), cleanly resolving classic expression grammar conflicts.',
+          pos: [17.5, -6.0, -0.8], color: 0xd97706, hex: '#d97706', group: 'bu',
+          desc: 'Simple LR(1): uses the LR(0) DFA but restricts reduce actions to tokens in FOLLOW(A).',
           method: 'slr1'
+        },
+        {
+          id: 'lalr', level: 2, radius: 1.65,
+          label: ['LALR(1)', 'Merged LR(1) States'],
+          pos: [25.5, -16.5, 0.8], color: 0xd97706, hex: '#d97706', group: 'bu',
+          desc: 'Merges CLR(1) states sharing the same LR(0) core while unioning lookaheads.',
+          method: 'lalr1'
+        },
+        {
+          id: 'clr', level: 2, radius: 1.65,
+          label: ['CLR(1)', 'Canonical LR(1)'],
+          pos: [33.5, -6.0, -0.8], color: 0xd97706, hex: '#d97706', group: 'bu',
+          desc: 'Full canonical LR(1) parser with exact per-item lookahead sets and maximum power.',
+          method: 'clr1'
         }
       ],
       edges: [
-        { from: 'parser',   to: 'topdown',  color: 0x00ffe7, level: 1 },
-        { from: 'parser',   to: 'bottomup', color: 0xffaa00, level: 1 },
-        { from: 'topdown',  to: 'rd',       color: 0x00ffe7, level: 2 },
-        { from: 'topdown',  to: 'll1',      color: 0x00d4ff, level: 2 },
-        { from: 'bottomup', to: 'op',       color: 0xffaa00, level: 2 },
-        { from: 'bottomup', to: 'lr0',      color: 0xff8800, level: 2 },
-        { from: 'bottomup', to: 'slr',      color: 0xffcc44, level: 2 }
+        { from: 'parser',   to: 'topdown',  color: 0x06b6d4, level: 1 },
+        { from: 'parser',   to: 'bottomup', color: 0xd97706, level: 1 },
+        { from: 'topdown',  to: 'rd',       color: 0x06b6d4, level: 2 },
+        { from: 'topdown',  to: 'll1',      color: 0x06b6d4, level: 2 },
+        { from: 'bottomup', to: 'op',       color: 0xd97706, level: 2 },
+        { from: 'bottomup', to: 'lr0',      color: 0xd97706, level: 2 },
+        { from: 'bottomup', to: 'slr',      color: 0xd97706, level: 2 },
+        { from: 'bottomup', to: 'lalr',     color: 0xd97706, level: 2 },
+        { from: 'bottomup', to: 'clr',      color: 0xd97706, level: 2 }
       ]
     };
   }
@@ -533,9 +563,9 @@ class HeroConstellation {
       const mat = new THREE.MeshStandardMaterial({
         color: nd.color,
         emissive: nd.color,
-        emissiveIntensity: 0.45,
-        roughness: 0.25,
-        metalness: 0.2,
+        emissiveIntensity: 0.72,
+        roughness: 0.22,
+        metalness: 0.18,
         transparent: true,
         opacity: 0
       });
@@ -560,19 +590,27 @@ class HeroConstellation {
 
       // Crisp pill label (theme-aware, ultra-clear 3D text)
       const light = isLightTheme();
-      const labelY = nd.level === 0 ? nd.radius + 3.0 : nd.level === 1 ? nd.radius + 2.7 : -(nd.radius + 3.1);
-      const sX = nd.level === 0 ? 14.8 : nd.level === 1 ? 13.8 : 12.8;
-      const sY = nd.level === 0 ? 4.9 : 4.3;
-      const fSize = nd.level === 0 ? 42 : nd.level === 1 ? 36 : 32;
-      const pillBg = light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(6, 14, 28, 0.94)';
-      const pillTxt = light ? '#0f172a' : '#ffffff';
+      const labelY = nd.level === 0 ? nd.radius + 2.6 : nd.level === 1 ? nd.radius + 2.4 : -(nd.radius + 2.4);
+      const sX = nd.level === 0 ? 15.0 : nd.level === 1 ? 13.6 : 11.4;
+      const sY = nd.level === 0 ? 5.0 : nd.level === 1 ? 4.4 : 4.0;
+      const fSize = nd.level === 0 ? 46 : nd.level === 1 ? 38 : 34;
+      const pillBg = light ? '#ffffff' : '#1e293b';
+      const pillTxt = light ? '#0f172a' : '#f8fafc';
       const pillBorder = light
-        ? (nd.group === 'root' ? '#6d28d9' : nd.group === 'td' ? '#0284c7' : '#c2410c')
+        ? (nd.group === 'root' ? '#7c3aed' : nd.group === 'td' ? '#0284c7' : '#d97706')
         : nd.hex;
       const sprite = makePillSprite(nd.label, pillBorder, pillBg, pillTxt, fSize, sX, sY);
       sprite.position.set(0, labelY, 0.5);
       sprite.material.opacity = 0;
       mesh.add(sprite);
+
+      // Thin connector line linking each label card directly to its sphere
+      const connGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, nd.level === 2 ? -nd.radius : nd.radius, 0),
+        new THREE.Vector3(0, labelY + (nd.level === 2 ? sY * 0.42 : -sY * 0.42), 0.3)
+      ]);
+      const connLine = new THREE.Line(connGeo, new THREE.LineBasicMaterial({ color: nd.color, transparent: true, opacity: 0.75 }));
+      mesh.add(connLine);
 
       // Reveal start time by hierarchy level (0s -> 0.55s -> 1.15s)
       const appearAt = nd.level === 0 ? 0.05 : nd.level === 1 ? 0.55 + (idx - 1) * 0.15 : 1.15 + (idx - 3) * 0.14;
@@ -610,10 +648,9 @@ class HeroConstellation {
         new THREE.Vector3(p3.x, midY, (p0.z + p3.z) / 2),
         p3
       );
-      const points = curve.getPoints(32);
-      const geo = new THREE.BufferGeometry().setFromPoints(points);
-      const mat = new THREE.LineBasicMaterial({ color: ed.color, transparent: true, opacity: 0 });
-      const line = new THREE.Line(geo, mat);
+      const geo = new THREE.TubeGeometry(curve, 32, 0.14, 8, false);
+      const mat = new THREE.MeshBasicMaterial({ color: ed.color, transparent: true, opacity: 0 });
+      const line = new THREE.Mesh(geo, mat);
       this._graphGroup.add(line);
 
       // Glowing energy orb traveling down from parent -> child
@@ -656,10 +693,6 @@ class HeroConstellation {
       const hits = this._raycaster.intersectObjects(this._nodes);
       if (hits.length) this._selectNode(hits[0].object);
     });
-    el.addEventListener('wheel', e => {
-      this._targetZoom = Math.max(28, Math.min(82, this._targetZoom + e.deltaY * 0.04));
-      e.preventDefault();
-    }, { passive: false });
   }
 
   _checkHover() {
@@ -694,19 +727,17 @@ class HeroConstellation {
     const useBtn = document.getElementById('inspectorUse');
     if (nd.method) {
       useBtn.style.display = 'block';
-      useBtn.textContent = `Analyze with ${title} →`;
+      useBtn.textContent = `Launch with ${title} →`;
       useBtn.onclick = () => {
-        const radio = document.querySelector(`input[name="method"][value="${nd.method}"]`);
-        if (radio) radio.checked = true;
         card.style.display = 'none';
-        document.getElementById('workspaceSection').scrollIntoView({ behavior: 'smooth' });
+        if (window.openWorkspace) window.openWorkspace({ m: nd.method });
       };
     } else {
       useBtn.style.display = 'block';
-      useBtn.textContent = 'Start Parsing Below ↓';
+      useBtn.textContent = 'Launch Parser Workspace →';
       useBtn.onclick = () => {
         card.style.display = 'none';
-        document.getElementById('workspaceSection').scrollIntoView({ behavior: 'smooth' });
+        if (window.openWorkspace) window.openWorkspace();
       };
     }
     card.style.display = 'block';
@@ -714,11 +745,12 @@ class HeroConstellation {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
-    const t = this.clock.getElapsedTime();
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = reduced ? 0 : this.clock.getElapsedTime();
 
     // Gentle auto-sway when not dragging so labels always stay readable front-facing
     if (!this._isDragging) {
-      this._targetRotY = Math.sin(t * 0.35) * 0.22;
+      this._targetRotY = Math.sin(t * 0.35) * 0.14;
     }
 
     this._rotY += (this._targetRotY - this._rotY) * 0.08;
@@ -830,10 +862,11 @@ class HeroConstellation {
   _onResize() {
     if (!this.container || !this.renderer) return;
     const W = this.container.clientWidth || 780;
-    const H = this.container.clientHeight || 440;
+    const H = this.container.clientHeight || 460;
     this.camera.aspect = W / H;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(W, H);
+    this._fitCamera();
   }
 }
 
@@ -926,23 +959,52 @@ class StackVisualizer {
     }
     if (!step) return;
 
-    const currItems = this._parseStack(step.stack || '');
-    const prevItems = prevStep ? this._parseStack(prevStep.stack || '') : [];
-
-    // Compute longest common prefix from stack bottom to identify POPPED & PUSHED elements
-    let common = 0;
-    if (prevStep) {
-      while (common < prevItems.length && common < currItems.length && prevItems[common].key === currItems[common].key) {
-        common++;
-      }
-    }
-
-    const poppedItems = prevStep ? prevItems.slice(common) : [];
-    const pushedStartIdx = prevStep ? common : currItems.length; // on step 0, highlight initial stack gently
-
-    // Also check if current action itself indicates an immediate pop on the final accept step
     const actionStr = step.action || '—';
     const actLower = actionStr.toLowerCase();
+    const isAcceptStep = actLower.includes('accept');
+    const isShiftStep  = actLower.includes('shift');
+    const mem = step.memory_view || null;
+
+    let currItems = [];
+    let poppedItems = [];
+    let pushedStartIdx = 0;
+
+    if (mem && Array.isArray(mem.frames)) {
+      currItems = mem.frames.map(f => ({
+        label: f.symbol || '',
+        state: f.state_or_meta || null,
+        kind: this._classify(f.symbol || '', false),
+        key: `${f.symbol || ''}|${f.state_or_meta || ''}`,
+        status: f.status || 'active'
+      }));
+      poppedItems = (mem.popped_this_step || []).map(f => ({
+        label: f.symbol || '',
+        state: f.state_or_meta || null,
+        kind: this._classify(f.symbol || '', false)
+      }));
+      const firstPushed = currItems.findIndex(x => x.status === 'pushed');
+      pushedStartIdx = (firstPushed >= 0 && !isAcceptStep) ? firstPushed : currItems.length;
+    } else {
+      currItems = this._parseStack(step.stack || '');
+      const prevItems = prevStep ? this._parseStack(prevStep.stack || '') : [];
+      let common = 0;
+      if (prevStep) {
+        while (common < prevItems.length && common < currItems.length && prevItems[common].key === currItems[common].key) {
+          common++;
+        }
+      }
+      const allowsPop = !isAcceptStep && !isShiftStep && idx > 0 && (
+        actLower.includes('reduce') || actLower.includes('match') ||
+        actLower.includes('expand') || actLower.includes('backtrack') ||
+        actLower.includes('pop')
+      );
+      poppedItems = (prevStep && allowsPop) ? prevItems.slice(common) : [];
+      pushedStartIdx = (prevStep && !isAcceptStep) ? common : currItems.length;
+    }
+
+    // Only show "(Popped Shown)" hint when poppedItems exist
+    const poppedHint = document.getElementById('stackPoppedHint');
+    if (poppedHint) poppedHint.style.display = poppedItems.length > 0 ? 'inline' : 'none';
 
     this._renderStack(currItems, poppedItems, pushedStartIdx, idx === 0);
 
@@ -965,19 +1027,16 @@ class StackVisualizer {
       );
     }
 
-    // Show clear POP / PUSH delta pills under Action
+    // Show stack_note or POP / PUSH delta pills under Action
     if (this.opsRow) {
-      const pushedItems = prevStep ? currItems.slice(common) : currItems;
       let opsHtml = '';
       if (poppedItems.length > 0) {
         const popLabels = poppedItems.map(x => x.state ? `${x.label} (${x.state})` : x.label).join(', ');
         opsHtml += `<span class="op-pill op-pop">↑ POPPED: ${this._esc(popLabels)}</span>`;
       }
-      if (prevStep && pushedItems.length > 0) {
-        const pushLabels = pushedItems.map(x => x.state ? `${x.label} (${x.state})` : x.label).join(', ');
-        opsHtml += `<span class="op-pill op-push">↓ PUSHED: ${this._esc(pushLabels)}</span>`;
-      }
-      if (!opsHtml) {
+      if (mem && mem.stack_note) {
+        opsHtml += `<div class="stack-note-line">${this._esc(mem.stack_note)}</div>`;
+      } else if (!opsHtml && !isAcceptStep) {
         opsHtml = idx === 0
           ? `<span class="op-pill op-init">Initial Stack State</span>`
           : `<span class="op-pill op-init">No Stack Change</span>`;
@@ -1023,7 +1082,7 @@ class StackVisualizer {
         badgeHtml = `<span class="cube-op-tag tag-top">TOP</span>`;
       }
 
-      cube.innerHTML = `<span class="cube-sym">${this._esc(item.label)}</span>${stateTag}${badgeHtml}`;
+      cube.innerHTML = `<span class="cube-left"><span class="cube-sym">${this._esc(item.label)}</span>${stateTag}</span>${badgeHtml}`;
       this.stage.appendChild(cube);
     });
 
@@ -1038,10 +1097,7 @@ class StackVisualizer {
         const cube = document.createElement('div');
         cube.className = 'stack-cube stack-cube-popped';
         const stateTag = item.state ? `<span class="cube-state-pill pop-state">${this._esc(item.state)}</span>` : '';
-        cube.innerHTML = `
-          <span class="cube-sym">${this._esc(item.label)}</span>
-          ${stateTag}
-          <span class="cube-op-tag tag-pop">POP ↑</span>`;
+        cube.innerHTML = `<span class="cube-left"><span class="cube-sym">${this._esc(item.label)}</span>${stateTag}</span><span class="cube-op-tag tag-pop">POP ↑</span>`;
         this.stage.appendChild(cube);
       });
     }
@@ -1051,17 +1107,20 @@ class StackVisualizer {
     if (!this.inputRow) return;
     this.inputRow.innerHTML = '';
     if (!tokens.length) {
-      this.inputRow.innerHTML = '<div class="input-empty">Input fully consumed</div>';
+      this.inputRow.innerHTML = '<div class="input-empty">Input consumed</div>';
       return;
     }
-    tokens.forEach((tok, i) => {
-      const chip = document.createElement('div');
-      chip.className = 'input-chip' + (i === 0 ? ' lookahead' : '');
-      chip.innerHTML = i === 0
-        ? `<span class="lookahead-tag">NEXT ▼</span>${this._esc(tok)}`
-        : this._esc(tok);
-      this.inputRow.appendChild(chip);
-    });
+    const wrap = document.createElement('div');
+    wrap.className = 'lookahead-stack';
+    const caption = document.createElement('div');
+    caption.className = 'lookahead-caption';
+    caption.textContent = 'Next token';
+    const chip = document.createElement('div');
+    chip.className = 'input-chip lookahead';
+    chip.textContent = tokens[0];
+    wrap.appendChild(caption);
+    wrap.appendChild(chip);
+    this.inputRow.appendChild(wrap);
   }
 
   _esc(s) {
@@ -1087,10 +1146,13 @@ class ParseTreeVisualizer {
     this._animId     = null;
     this._treeData   = null;
     this._startTime  = 0;
+    this._activeNodeId = null;
+    this._is2d = false;
   }
 
   render(treeData, is2d = false) {
     this._treeData = treeData;
+    this._is2d = is2d;
     if (is2d) {
       this._render2D(treeData);
       return;
@@ -1124,7 +1186,7 @@ class ParseTreeVisualizer {
     const light = isLightTheme();
     this._renderer.setSize(W, H);
     this._renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this._renderer.setClearColor(light ? 0xeaf2fc : 0x040b18, light ? 0.92 : 0.65);
+    this._renderer.setClearColor(light ? 0xf1f5f9 : 0x0b1120, 1);
     container.appendChild(this._renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -1151,6 +1213,7 @@ class ParseTreeVisualizer {
       const isLeaf = !node.children || !node.children.length;
       const isEps  = node.label === 'ε' || node.label === 'e';
       rawNodes.push({
+        id: node.id,
         label: node.label,
         depth,
         x: myX,
@@ -1196,14 +1259,14 @@ class ParseTreeVisualizer {
     const revealRank = {};
     bfsOrder.forEach((nodeIdx, rank) => { revealRank[nodeIdx] = rank; });
 
-    // Auto-fit camera distance based on tree bounding box
-    const treeW = Math.max(12, maxX - minX + 10);
-    const treeH = Math.max(10, maxY - minY + 10);
+    // Auto-fit camera distance based on tree bounding box (with generous padding for leaf & root labels)
+    const treeW = Math.max(14, maxX - minX + 12);
+    const treeH = Math.max(12, maxY - minY + 14);
     const aspect = W / H;
     const fovRad = (48 * Math.PI) / 180;
     const distH = (treeH / 2) / Math.tan(fovRad / 2);
     const distW = (treeW / 2) / (Math.tan(fovRad / 2) * aspect);
-    let camDist = Math.max(distH, distW, 18) * 1.18;
+    let camDist = Math.max(distH, distW, 20) * 1.28;
 
     const camera = new THREE.PerspectiveCamera(48, aspect, 0.1, 1000);
     camera.position.set(0, 0, camDist);
@@ -1239,14 +1302,14 @@ class ParseTreeVisualizer {
       );
       mesh.add(ring);
 
-      const sprite = makeCircleBadgeSprite(nd.label, colHex, badgeBg, badgeTxt, 2.45);
-      sprite.position.set(nd.x, nd.y + 2.05, 0.6);
+      const sprite = makeCircleBadgeSprite(nd.label, colHex, badgeBg, badgeTxt, 2.15);
+      sprite.position.set(nd.x, nd.y + 1.18, 0.9);
       sprite.material.opacity = 0;
 
       treeGroup.add(mesh);
       treeGroup.add(sprite);
 
-      return { mesh, ring, sprite, rank: revealRank[idx] ?? idx };
+      return { mesh, ring, sprite, id: nd.id, label: nd.label, colNum, baseEmissive: light ? 0.2 : 0.45, rank: revealRank[idx] ?? idx };
     });
 
     // 3. Build Edges
@@ -1304,15 +1367,24 @@ class ParseTreeVisualizer {
         const p = Math.max(0, Math.min(1, (elapsed - startT) / 0.32));
         if (p > 0) builtCount++;
         const ease = p >= 1 ? 1 : 1 - Math.pow(1 - p, 3);
-        const s = Math.max(0.01, ease);
+        const isActive = this._activeNodeId !== null && this._activeNodeId !== undefined && item.id === this._activeNodeId;
+        const activeBoost = isActive ? (1.28 + 0.08 * Math.sin(elapsed * 6)) : 1;
+        const s = Math.max(0.01, ease * activeBoost);
         item.mesh.scale.set(s, s, s);
         item.mesh.material.opacity = ease * 0.95;
+        item.mesh.material.emissiveIntensity = isActive ? 1.15 : item.baseEmissive;
         item.sprite.material.opacity = ease;
 
-        // Expanding ring flash right when node spawns
-        if (p > 0 && p < 1) {
+        // Expanding ring flash right when node spawns, or continuous golden/pink highlight when active
+        if (isActive && p >= 1) {
+          const rs = 1.25 + 0.3 * Math.sin(elapsed * 5);
+          item.ring.scale.set(rs, rs, 1);
+          item.ring.material.color.setHex(0xff2e93);
+          item.ring.material.opacity = 0.92;
+        } else if (p > 0 && p < 1) {
           const rs = 1 + p * 1.4;
           item.ring.scale.set(rs, rs, 1);
+          item.ring.material.color.setHex(item.colNum);
           item.ring.material.opacity = (1 - p) * 0.9;
         } else {
           item.ring.material.opacity = 0;
@@ -1342,27 +1414,124 @@ class ParseTreeVisualizer {
     this._simTime = 0;
   }
 
+  setActiveStep(nodeId) {
+    this._activeNodeId = nodeId ?? null;
+    if (this._is2d && this._treeData) {
+      this._render2D(this._treeData);
+    }
+  }
+
+  _buildSVGMarkup(treeData) {
+    const countLeaves = (n) => (!n.children || !n.children.length) ? 1 : n.children.reduce((a, c) => a + countLeaves(c), 0);
+    const nodes = [];
+    const edges = [];
+    const xGap = 72, yGap = 78;
+    const layout = (node, depth, leftX, pIdx) => {
+      const leaves = countLeaves(node);
+      const x = leftX + (leaves * xGap) / 2;
+      const y = 44 + depth * yGap;
+      const idx = nodes.length;
+      const isLeaf = !node.children || !node.children.length;
+      const isEps = node.label === 'ε' || node.label === 'e';
+      nodes.push({ id: node.id, label: node.label, x, y, isLeaf, isEps });
+      if (pIdx !== null) edges.push([pIdx, idx]);
+      let cur = leftX;
+      if (node.children) {
+        node.children.forEach(c => {
+          const cl = countLeaves(c);
+          layout(c, depth + 1, cur, idx);
+          cur += cl * xGap;
+        });
+      }
+    };
+    layout(treeData, 0, 20, null);
+    const maxX = Math.max(...nodes.map(n => n.x)) + 60;
+    const maxY = Math.max(...nodes.map(n => n.y)) + 60;
+    const light = document.documentElement.dataset.theme === 'light';
+    const edgeStroke = light ? '#0284c7' : '#38bdf8';
+
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%" class="tree2d-svg">`;
+    svg += `<g class="tree2d-viewport">`;
+    edges.forEach(([p, c]) => {
+      const a = nodes[p], b = nodes[c];
+      svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${edgeStroke}" stroke-width="2" stroke-opacity="0.65"/>`;
+    });
+    nodes.forEach(nd => {
+      const isActive = this._activeNodeId !== null && this._activeNodeId !== undefined && nd.id === this._activeNodeId;
+      const fill = nd.isEps ? (light ? '#f3e8ff' : '#3b0764') : nd.isLeaf ? (light ? '#ffedd5' : '#451a03') : (light ? '#e0f2fe' : '#082f49');
+      const stroke = isActive ? '#ff2e93' : (nd.isEps ? '#a855f7' : nd.isLeaf ? '#f59e0b' : '#00d4ff');
+      const txtCol = light ? '#0f172a' : '#f8fafc';
+      const sw = isActive ? 3.5 : 2;
+      if (isActive) {
+        svg += `<circle cx="${nd.x}" cy="${nd.y}" r="27" fill="none" stroke="#ff2e93" stroke-width="2" stroke-dasharray="4 3"/>`;
+      }
+      svg += `<circle cx="${nd.x}" cy="${nd.y}" r="21" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+      const esc = String(nd.label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      svg += `<text x="${nd.x}" y="${nd.y + 5}" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" font-weight="700" fill="${txtCol}">${esc}</text>`;
+    });
+    svg += `</g></svg>`;
+    return svg;
+  }
+
+  exportSVG() {
+    if (!this._treeData) return;
+    const svg = this._buildSVGMarkup(this._treeData);
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'parse_tree.svg';
+    a.click();
+  }
+
+  exportDOT() {
+    if (!this._treeData) return;
+    let lines = ['digraph ParseTree {', '  node [shape=circle, fontname="Fira Code"];'];
+    let counter = 0;
+    const walk = (node, pName) => {
+      const id = `n${counter++}`;
+      const lbl = String(node.label).replace(/"/g, '\\"');
+      lines.push(`  ${id} [label="${lbl}"];`);
+      if (pName) lines.push(`  ${pName} -> ${id};`);
+      if (node.children) node.children.forEach(c => walk(c, id));
+    };
+    walk(this._treeData, null);
+    lines.push('}');
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'parse_tree.dot';
+    a.click();
+  }
+
   _render2D(treeData) {
     const el = document.getElementById('treeViz2d');
     if (!el || !treeData) return;
-    el.innerHTML = '';
-    const wrap = document.createElement('div');
-    wrap.className = 'tree2d-wrap';
-    const drawNode = (node, depth, prefix, isLast) => {
-      const isLeaf = !node.children || !node.children.length;
-      const row = document.createElement('div');
-      row.className = 'tree2d-node';
-      const connector = depth === 0 ? '' : (prefix + (isLast ? '└── ' : '├── '));
-      const badgeCls = isLeaf ? 't2d-leaf' : 't2d-nt';
-      row.innerHTML = `<span class="t2d-branch">${connector}</span><span class="${badgeCls}">${node.label}</span>`;
-      wrap.appendChild(row);
-      if (node.children) {
-        const nextPrefix = depth === 0 ? '' : (prefix + (isLast ? '    ' : '│   '));
-        node.children.forEach((c, i) => drawNode(c, depth + 1, nextPrefix, i === node.children.length - 1));
-      }
-    };
-    drawNode(treeData, 0, '', true);
-    el.appendChild(wrap);
+    el.innerHTML = `
+      <div class="svg-zoom-bar">
+        <button class="vtgl-btn" id="svgZoomIn" title="Zoom in">＋</button>
+        <button class="vtgl-btn" id="svgZoomOut" title="Zoom out">－</button>
+        <button class="vtgl-btn" id="svgZoomReset" title="Reset view">Reset</button>
+        <span class="svg-zoom-hint">Drag to pan · Scroll to zoom</span>
+      </div>
+      <div class="tree2d-svg-stage" id="tree2dSvgStage">${this._buildSVGMarkup(treeData)}</div>
+    `;
+    const stage = document.getElementById('tree2dSvgStage');
+    const vp = stage?.querySelector('.tree2d-viewport');
+    let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
+    const apply = () => { if (vp) vp.setAttribute('transform', `translate(${tx},${ty}) scale(${scale})`); };
+    document.getElementById('svgZoomIn')?.addEventListener('click', () => { scale = Math.min(3, scale * 1.2); apply(); });
+    document.getElementById('svgZoomOut')?.addEventListener('click', () => { scale = Math.max(0.35, scale / 1.2); apply(); });
+    document.getElementById('svgZoomReset')?.addEventListener('click', () => { scale = 1; tx = 0; ty = 0; apply(); });
+    if (stage) {
+      stage.addEventListener('mousedown', e => { dragging = true; sx = e.clientX - tx; sy = e.clientY - ty; });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      stage.addEventListener('mousemove', e => { if (!dragging) return; tx = e.clientX - sx; ty = e.clientY - sy; apply(); });
+      stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        scale = Math.max(0.35, Math.min(3, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+        apply();
+      }, { passive: false });
+    }
   }
 
   destroy() {
@@ -1383,10 +1552,16 @@ class LRDfaVisualizer {
     this._animId     = null;
     this._dfaData    = null;
     this._startTime  = 0;
+    this._activeStateId = null;
+    this._selectedStateId = null;
+    this._activeEdge = null;
+    this._is2d = false;
   }
 
   render(dfaData, is2d = false) {
     this._dfaData = dfaData;
+    this._is2d = is2d;
+    this._selectedStateId = null;
     if (is2d) {
       this._render2D(dfaData);
       return;
@@ -1420,7 +1595,7 @@ class LRDfaVisualizer {
     const light = isLightTheme();
     this._renderer.setSize(W, H);
     this._renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this._renderer.setClearColor(light ? 0xeaf2fc : 0x040b18, light ? 0.92 : 0.65);
+    this._renderer.setClearColor(light ? 0xf1f5f9 : 0x0b1120, 1);
     container.appendChild(this._renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -1429,10 +1604,10 @@ class LRDfaVisualizer {
     pLight.position.set(20, 25, 40);
     scene.add(pLight);
 
-    const states = dfaData.states.slice(0, 24);
+    const states = dfaData.states;
     const edges  = dfaData.transitions || [];
     const count  = states.length;
-    const radius = Math.max(12, Math.min(28, count * 1.9));
+    const radius = Math.max(12, Math.min(34, count * 1.6));
 
     // Auto-fit camera distance so EVERY state is visible on screen
     const aspect = W / H;
@@ -1486,8 +1661,8 @@ class LRDfaVisualizer {
       mesh.add(halo);
 
       const stId = st.id !== undefined ? st.id : i;
-      const sprite = makeCircleBadgeSprite('I' + stId, colHex, badgeBg, badgeTxt, 2.8);
-      sprite.position.set(x, y - 3.2, z + 0.8);
+      const sprite = makeCircleBadgeSprite('I' + stId, colHex, badgeBg, badgeTxt, 4.2);
+      sprite.position.set(x, y - 3.6, z + 1.2);
       sprite.material.opacity = 0;
 
       dfaGroup.add(mesh);
@@ -1509,8 +1684,8 @@ class LRDfaVisualizer {
       const isNT = !!tr.is_non_terminal;
       const colNum = light ? (isNT ? 0xc2410c : 0x0284c7) : (isNT ? 0xffaa00 : 0x00ffe7);
       const colHex = light ? (isNT ? '#c2410c' : '#0284c7') : (isNT ? '#ffbb33' : '#00ffe7');
-      const symBg  = light ? 'rgba(255,255,255,0.95)' : 'rgba(5,12,24,0.92)';
-      const symTxt = light ? '#0f172a' : '#ffffff';
+      const symBg  = light ? '#ffffff' : '#0f172a';
+      const symTxt = light ? '#0f172a' : '#f8fafc';
 
       const pA = new THREE.Vector3(a.x, a.y, a.z);
       const pB = new THREE.Vector3(b.x, b.y, b.z);
@@ -1550,13 +1725,13 @@ class LRDfaVisualizer {
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
       dfaGroup.add(arrow);
 
-      // Transition symbol label (theme-aware, ultra-clear 3D text)
-      const symSprite = makeCircleBadgeSprite(tr.symbol || '', colHex, symBg, symTxt, 1.75);
-      symSprite.position.copy(midPt).add(new THREE.Vector3(0, 0, 0.7));
+      // Transition symbol label (solid high-contrast pill badge for projector readability)
+      const symSprite = makeCircleBadgeSprite(tr.symbol || '', colHex, symBg, symTxt, 2.45);
+      symSprite.position.copy(midPt).add(new THREE.Vector3(0, 0, 0.9));
       symSprite.material.opacity = 0;
       dfaGroup.add(symSprite);
 
-      edgeObjs.push({ line, mat, arrow, symSprite });
+      edgeObjs.push({ line, mat, arrow, symSprite, from: tr.from, to: tr.to, symbol: tr.symbol, baseCol: colNum });
     });
 
     // 3. Orbit + Zoom + Click-to-Inspect Raycaster
@@ -1588,9 +1763,13 @@ class LRDfaVisualizer {
       if (dragMoved) return;
       raycaster.setFromCamera(mouse, camera);
       const hits = raycaster.intersectObjects(clickableMeshes);
-      if (hits.length && typeof this.onSelectState === 'function') {
+      if (hits.length) {
         const st = hits[0].object.userData.state;
-        this.onSelectState(st);
+        const clickedId = st.id !== undefined ? st.id : hits[0].object.userData.index;
+        this._selectedStateId = (this._selectedStateId === clickedId) ? null : clickedId;
+        if (typeof this.onSelectState === 'function') this.onSelectState(st);
+      } else {
+        this._selectedStateId = null;
       }
     });
     el.addEventListener('wheel', e => {
@@ -1624,21 +1803,36 @@ class LRDfaVisualizer {
         const p = Math.max(0, Math.min(1, (elapsed - i * stateStep) / 0.3));
         if (p > 0) statesBuilt++;
         const ease = p >= 1 ? 1 : 1 - Math.pow(1 - p, 3);
-        const pulse = p >= 1 ? 1 + 0.04 * Math.sin(elapsed * 2 + i) : 1;
+        const isActive = this._activeStateId !== null && this._activeStateId !== undefined && item.stId === this._activeStateId;
+        const pulse = p >= 1 ? (isActive ? 1.24 + 0.08 * Math.sin(elapsed * 5) : 1 + 0.04 * Math.sin(elapsed * 2 + i)) : 1;
         const s = Math.max(0.01, ease * pulse);
         item.mesh.scale.set(s, s, s);
         item.mesh.material.opacity = ease * 0.94;
-        item.halo.material.opacity = ease * 0.18;
+        item.mesh.material.emissiveIntensity = isActive ? 1.15 : (light ? 0.18 : 0.38);
+        item.halo.material.color.setHex(isActive ? 0xff2e93 : item.mesh.userData.colNum);
+        item.halo.material.opacity = isActive ? ease * 0.55 : ease * 0.18;
         item.sprite.material.opacity = ease;
       });
 
       let edgesBuilt = 0;
+      const hasSel = this._selectedStateId !== null && this._selectedStateId !== undefined;
       edgeObjs.forEach((ed, i) => {
         const p = Math.max(0, Math.min(1, (elapsed - (edgesStart + i * edgeStep)) / 0.25));
         if (p > 0) edgesBuilt++;
-        ed.mat.opacity = p * (light ? 0.85 : 0.72);
-        ed.arrow.material.opacity = p * 0.94;
-        ed.symSprite.material.opacity = p * 0.96;
+        const isEdgeActive = !!(this._activeEdge &&
+          ed.from === this._activeEdge.from &&
+          ed.to === this._activeEdge.to &&
+          (!this._activeEdge.symbol || ed.symbol === this._activeEdge.symbol));
+        const isOutgoingSel = hasSel && ed.from === this._selectedStateId;
+        const dimOther = hasSel && !isOutgoingSel && !isEdgeActive;
+        const edgeCol = isEdgeActive ? 0xff2e93 : (isOutgoingSel ? 0x4f46e5 : ed.baseCol);
+        ed.mat.color.setHex(edgeCol);
+        ed.arrow.material.color.setHex(edgeCol);
+        ed.mat.opacity = p * (isEdgeActive || isOutgoingSel ? 1.0 : (dimOther ? 0.14 : (light ? 0.85 : 0.72)));
+        ed.arrow.material.opacity = p * (isEdgeActive || isOutgoingSel ? 1.0 : (dimOther ? 0.16 : 0.94));
+        ed.symSprite.material.opacity = p * (isEdgeActive || isOutgoingSel ? 1.0 : (dimOther ? 0.18 : 0.96));
+        const sc = (isEdgeActive || isOutgoingSel) ? 1.28 : 1.0;
+        ed.arrow.scale.set(sc, sc, sc);
       });
 
       if (statusEl) {
@@ -1647,7 +1841,7 @@ class LRDfaVisualizer {
         } else if (edgesBuilt < edgeObjs.length) {
           statusEl.textContent = `🔗 Adding GOTO Transitions (${getAnimSpeed()}×): ${edgesBuilt} / ${edgeObjs.length}…`;
         } else {
-          statusEl.textContent = `✓ DFA Complete (${count} states, ${edgeObjs.length} transitions) · Click a state · Drag to rotate`;
+          statusEl.textContent = `✓ DFA Complete (${states.length} states, ${edges.length} transitions) · Click a state · Drag to rotate`;
         }
       }
 
@@ -1660,27 +1854,246 @@ class LRDfaVisualizer {
     this._simTime = 0;
   }
 
+  setActiveStep(activeStateId, activeEdge = null) {
+    this._activeStateId = activeStateId ?? null;
+    this._activeEdge = activeEdge || null;
+    if (this._is2d && this._dfaData) {
+      this._render2D(this._dfaData);
+    }
+  }
+
   _render2D(dfaData) {
     const el = document.getElementById('dfaViz2d');
     if (!el || !dfaData || !dfaData.states) return;
-    const transByFrom = {};
-    (dfaData.transitions || []).forEach(tr => {
-      if (!transByFrom[tr.from]) transByFrom[tr.from] = [];
-      transByFrom[tr.from].push(`${tr.symbol} → I${tr.to}`);
+
+    const states = dfaData.states || [];
+    const transitions = dfaData.transitions || [];
+    const count = states.length;
+    if (!count) {
+      el.innerHTML = '<div class="viz-empty">No DFA states available.</div>';
+      return;
+    }
+
+    const light = document.documentElement.dataset.theme === 'light';
+    const posMap = {};
+    let svgW = 0, svgH = 0, cx = 0, cy = 0;
+
+    if (count > 12) {
+      // Layered left-to-right BFS layout from I0 for large DFAs
+      const adj = {};
+      states.forEach((st, i) => { adj[st.id !== undefined ? st.id : i] = []; });
+      transitions.forEach(tr => {
+        if (adj[tr.from]) adj[tr.from].push(tr.to);
+      });
+      const startId = states[0].id !== undefined ? states[0].id : 0;
+      const layerOf = { [startId]: 0 };
+      const queue = [startId];
+      while (queue.length) {
+        const u = queue.shift();
+        (adj[u] || []).forEach(v => {
+          if (layerOf[v] === undefined) {
+            layerOf[v] = layerOf[u] + 1;
+            queue.push(v);
+          }
+        });
+      }
+      let maxLayer = Math.max(0, ...Object.values(layerOf));
+      states.forEach((st, i) => {
+        const id = st.id !== undefined ? st.id : i;
+        if (layerOf[id] === undefined) layerOf[id] = maxLayer + 1;
+      });
+      maxLayer = Math.max(0, ...Object.values(layerOf));
+
+      const buckets = {};
+      states.forEach((st, i) => {
+        const id = st.id !== undefined ? st.id : i;
+        const l = layerOf[id];
+        if (!buckets[l]) buckets[l] = [];
+        buckets[l].push({ id, st });
+      });
+      const maxPerCol = Math.max(1, ...Object.values(buckets).map(b => b.length));
+      const colGap = 155, rowGap = 92, padX = 85, padY = 75;
+      svgW = Math.max(760, (maxLayer + 1) * colGap + padX * 2);
+      svgH = Math.max(460, maxPerCol * rowGap + padY * 2);
+      cx = svgW / 2;
+      cy = svgH / 2;
+
+      Object.keys(buckets).forEach(lKey => {
+        const l = Number(lKey);
+        const col = buckets[l];
+        const colH = (col.length - 1) * rowGap;
+        const startY = cy - colH / 2;
+        col.forEach((entry, idx) => {
+          posMap[entry.id] = {
+            id: entry.id,
+            st: entry.st,
+            x: padX + l * colGap,
+            y: startY + idx * rowGap
+          };
+        });
+      });
+    } else {
+      const radius = Math.max(130, Math.min(260, count * 22));
+      const pad = 90;
+      svgW = (radius + pad) * 2;
+      svgH = svgW;
+      cx = svgW / 2;
+      cy = svgH / 2;
+      states.forEach((st, i) => {
+        const id = st.id !== undefined ? st.id : i;
+        const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+        posMap[id] = {
+          id,
+          st,
+          x: cx + Math.cos(angle) * radius,
+          y: cy + Math.sin(angle) * radius
+        };
+      });
+    }
+
+    const nodeR = 23;
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const hasSel = this._selectedStateId !== null && this._selectedStateId !== undefined;
+
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" class="tree2d-svg">
+      <defs>
+        <marker id="dfa2d-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="${light ? '#0284c7' : '#38bdf8'}"/>
+        </marker>
+        <marker id="dfa2d-arrow-nt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="${light ? '#c2410c' : '#fbbf24'}"/>
+        </marker>
+        <marker id="dfa2d-arrow-act" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff2e93"/>
+        </marker>
+      </defs>
+      <g class="dfa2d-viewport">`;
+
+    // Directed transition edges
+    transitions.forEach(tr => {
+      const a = posMap[tr.from];
+      const b = posMap[tr.to];
+      if (!a || !b) return;
+      const isNT = !!tr.is_non_terminal;
+      const isEdgeAct = !!(this._activeEdge &&
+        tr.from === this._activeEdge.from &&
+        tr.to === this._activeEdge.to &&
+        (!this._activeEdge.symbol || tr.symbol === this._activeEdge.symbol));
+
+      const isOutgoingSel = hasSel && tr.from === this._selectedStateId;
+      const dimOther = hasSel && !isOutgoingSel && !isEdgeAct;
+      const stroke = isEdgeAct ? '#ff2e93' : (isOutgoingSel ? '#4f46e5' : (isNT ? (light ? '#c2410c' : '#fbbf24') : (light ? '#0284c7' : '#38bdf8')));
+      const marker = isEdgeAct ? 'url(#dfa2d-arrow-act)' : (isNT ? 'url(#dfa2d-arrow-nt)' : 'url(#dfa2d-arrow)');
+      const sw = isEdgeAct ? 3 : (isOutgoingSel ? 2.6 : 1.8);
+      const edgeOpacity = isEdgeAct || isOutgoingSel ? 1 : (dimOther ? 0.16 : 0.78);
+      const pillOpacity = isEdgeAct || isOutgoingSel ? 1 : (dimOther ? 0.22 : 1);
+
+      let dPath = '';
+      let lblX = 0, lblY = 0;
+
+      if (tr.from === tr.to) {
+        // Self-loop outward
+        const dx = a.x - cx, dy = a.y - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const px = -uy, py = ux;
+        const sx = a.x + ux * (nodeR * 0.7) + px * 10;
+        const sy = a.y + uy * (nodeR * 0.7) + py * 10;
+        const ex = a.x + ux * (nodeR * 0.7) - px * 10;
+        const ey = a.y + uy * (nodeR * 0.7) - py * 10;
+        const c1x = a.x + ux * 58 + px * 32;
+        const c1y = a.y + uy * 58 + py * 32;
+        const c2x = a.x + ux * 58 - px * 32;
+        const c2y = a.y + uy * 58 - py * 32;
+        dPath = `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${ex} ${ey}`;
+        lblX = a.x + ux * 52;
+        lblY = a.y + uy * 52;
+      } else {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist, uy = dy / dist;
+        const px = -uy, py = ux;
+        const bow = 22;
+        const mx = (a.x + b.x) / 2 + px * bow;
+        const my = (a.y + b.y) / 2 + py * bow;
+        const sx = a.x + ux * nodeR;
+        const sy = a.y + uy * nodeR;
+        const ex = b.x - ux * (nodeR + 3);
+        const ey = b.y - uy * (nodeR + 3);
+        dPath = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
+        lblX = 0.25 * sx + 0.5 * mx + 0.25 * ex;
+        lblY = 0.25 * sy + 0.5 * my + 0.25 * ey;
+      }
+
+      svg += `<path d="${dPath}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${edgeOpacity}" marker-end="${marker}"/>`;
+      const symText = esc(tr.symbol || '');
+      const pillW = Math.max(28, symText.length * 9.5 + 14);
+      const pillBg = light ? '#ffffff' : '#0f172a';
+      svg += `<g opacity="${pillOpacity}">`;
+      svg += `<rect x="${lblX - pillW / 2}" y="${lblY - 12}" width="${pillW}" height="22" rx="7" fill="${pillBg}" stroke="${stroke}" stroke-width="1.8"/>`;
+      svg += `<text x="${lblX}" y="${lblY + 3.5}" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" font-weight="800" fill="${light ? '#0f172a' : '#f8fafc'}">${symText}</text>`;
+      svg += `</g>`;
     });
-    let html = '<div class="dfa2d-grid">';
-    dfaData.states.forEach((st, i) => {
+
+    // State nodes
+    states.forEach((st, i) => {
       const id = st.id !== undefined ? st.id : i;
-      const items = (st.items || []).map(x => `<div class="dfa2d-item">${x}</div>`).join('');
-      const outs = (transByFrom[id] || []).map(t => `<span class="dfa2d-edge">${t}</span>`).join('');
-      html += `<div class="dfa2d-card">
-        <div class="dfa2d-head">State I${id}</div>
-        <div class="dfa2d-items">${items}</div>
-        ${outs ? `<div class="dfa2d-edges">${outs}</div>` : ''}
-      </div>`;
+      const p = posMap[id];
+      const isStart = id === 0;
+      const isActiveSt = (this._activeStateId !== null && this._activeStateId !== undefined && id === this._activeStateId) || (this._selectedStateId !== null && this._selectedStateId !== undefined && id === this._selectedStateId);
+      const fill = isStart ? (light ? '#dcfce7' : '#064e3b') : (light ? '#e0f2fe' : '#082f49');
+      const stroke = isActiveSt ? '#ff2e93' : (isStart ? '#22c55e' : (light ? '#0284c7' : '#00ffe7'));
+      const txtCol = light ? '#0f172a' : '#f8fafc';
+
+      svg += `<g class="dfa2d-node-btn" data-state-id="${id}" style="cursor:pointer">`;
+      if (isActiveSt) {
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="${nodeR + 6}" fill="none" stroke="#ff2e93" stroke-width="2" stroke-dasharray="4 3"/>`;
+      }
+      svg += `<circle cx="${p.x}" cy="${p.y}" r="${nodeR}" fill="${fill}" stroke="${stroke}" stroke-width="${isActiveSt ? 3.5 : 2.2}"/>`;
+      svg += `<text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" font-weight="800" fill="${txtCol}">I${id}</text>`;
+      svg += `</g>`;
     });
-    html += '</div>';
-    el.innerHTML = html;
+
+    svg += `</g></svg>`;
+
+    el.innerHTML = `
+      <div class="svg-zoom-bar">
+        <button class="vtgl-btn" id="dfaSvgZoomIn" title="Zoom in">＋</button>
+        <button class="vtgl-btn" id="dfaSvgZoomOut" title="Zoom out">－</button>
+        <button class="vtgl-btn" id="dfaSvgZoomReset" title="Reset view">Reset</button>
+        <span class="svg-zoom-hint">✓ DFA Complete (${count} states, ${transitions.length} transitions) · Click a state to highlight outgoing edges</span>
+      </div>
+      <div class="tree2d-svg-stage" id="dfa2dSvgStage">${svg}</div>
+    `;
+
+    const stage = document.getElementById('dfa2dSvgStage');
+    const vp = stage?.querySelector('.dfa2d-viewport');
+    let scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
+    const apply = () => { if (vp) vp.setAttribute('transform', `translate(${tx},${ty}) scale(${scale})`); };
+    document.getElementById('dfaSvgZoomIn')?.addEventListener('click', () => { scale = Math.min(3, scale * 1.2); apply(); });
+    document.getElementById('dfaSvgZoomOut')?.addEventListener('click', () => { scale = Math.max(0.35, scale / 1.2); apply(); });
+    document.getElementById('dfaSvgZoomReset')?.addEventListener('click', () => { scale = 1; tx = 0; ty = 0; apply(); });
+    if (stage) {
+      stage.addEventListener('mousedown', e => { dragging = true; sx = e.clientX - tx; sy = e.clientY - ty; });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      stage.addEventListener('mousemove', e => { if (!dragging) return; tx = e.clientX - sx; ty = e.clientY - sy; apply(); });
+      stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        scale = Math.max(0.35, Math.min(3, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+        apply();
+      }, { passive: false });
+      stage.querySelectorAll('.dfa2d-node-btn').forEach(g => {
+        g.addEventListener('click', () => {
+          const stId = Number(g.dataset.stateId);
+          const stObj = states.find((s, idx) => (s.id !== undefined ? s.id : idx) === stId);
+          this._selectedStateId = (this._selectedStateId === stId) ? null : stId;
+          this._render2D(dfaData);
+          if (stObj && typeof this.onSelectState === 'function') {
+            this.onSelectState(stObj);
+          }
+        });
+      });
+    }
   }
 
   destroy() {
